@@ -3,16 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "engines": {"node": ">=20"},
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "node tools/web/build.mjs",
     "export:glb": "node tools/web/build.mjs --export",
     "export:portable": "node tools/web/build.mjs --portable",
-    "test": "node tools/web/build.mjs --test"
+    "test": "node tools/web/build.mjs --test",
+    "willow:build": "node tools/web/willow-build.mjs",
+    "willow:test": "node tools/web/willow-build.mjs --willow-test",
+    "willow:export": "node tools/web/willow-build.mjs --willow-export"
   },
   "dependencies": {
     "three": "0.179.1",
     "three-bvh-csg": "0.0.19"
   },
-  "devDependencies": {"esbuild": "0.28.2"}
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }

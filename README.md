@@ -74,3 +74,5 @@ Claude Code finds it by itself in a clone of this repo: give it your drawings an
 ## License
 
 [MIT](LICENSE), except for the reference pictures in `prompt/`
+
+Willow branch: [No-Clay wardrobe viewer and fitting checks](docs/willow-wardrobe.md).
