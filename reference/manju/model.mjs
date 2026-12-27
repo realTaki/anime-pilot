@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {sat,mix,table,surface,ellipsoid,tube,strand} from '../../base/neutral-study/surfaces.mjs';
-import {makeFrontLocks,makeRearLocks,makeTempleScallops,makeBackFlips} from './locks.mjs';
+import {makeFrontLocks,makeRearLocks,makeTempleScallops,makeBackFlips,makeRearLayering} from './locks.mjs';
 import {rings,eye as e,palette as C} from './profile.mjs';
 const PI=Math.PI,TAU=2*PI,sin=Math.sin,cos=Math.cos,pow=Math.pow,abs=Math.abs,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const gauss=(x,y,a,b,s,t)=>Math.exp(-0.5*(((x-a)/s)**2+((y-b)/t)**2));
@@ -65,8 +65,8 @@ function eye(g,s){
  add(surface(label+' fine lower lash',35,2,(u,v)=>{u=mix(.18,.80,u);return eyePoint(s,u,lidDn(u)-.0030*v,.002)},M.lash));
  const raw=(x,y,l=.007)=>[s*x,y,skinZ(s*x,y)+l];
  // Drape ink over the curved skin; a single triangle falls under the surface.
- add(surface(label+' tapered outer wing',35,4,(u,v)=>{const x=mix(e.outer-.056,e.outer+.036,u),y=e.outerY-.004+.021*u+.012*Math.sin(Math.PI*u)+(v-.40)*.019*(1-u)**.55;return raw(x,y,.008)},M.lash));
- add(surface(label+' shorter lash spike',22,3,(u,v)=>{const x=mix(e.outer-.031,e.outer+.006,u);const y=e.outerY+.005+.025*u+(v-.5)*.009*(1-u);return raw(x,y,.008)},M.lash));
+ add(surface(label+' tapered outer wing',35,4,(u,v)=>{const x=mix(e.outer-.052,e.outer+.016,u),y=e.outerY-.004+.018*u+.010*Math.sin(Math.PI*u)+(v-.40)*.019*(1-u)**.55;return [s*x,y,Math.max(skinZ(s*x,y),skinZ(s*.269,y)-.60*(x-.269))+.006]},M.lash));
+ add(surface(label+' shorter lash spike',22,3,(u,v)=>{const x=mix(e.outer-.031,e.outer+.002,u);const y=e.outerY+.005+.020*u+(v-.5)*.009*(1-u);return [s*x,y,Math.max(skinZ(s*x,y),skinZ(s*.269,y)-.60*(x-.269))+.006]},M.lash));
  add(surface(label+' brow',32,3,(u,v)=>{const x=mix(.109,.290,u);const y=.521+.014*sin(u*PI)-.011*u+.014*pow(sweep(u),.7)*v;return raw(x,y,.004)},M.brow));
  add(surface(label+' lid crease',30,2,(u,v)=>{const x=mix(.101,.241,u);const y=.410+.020*sin(PI*u)+.010*u+.002*v;return raw(x,y,.0035)},M.brow));
  for(const u of [.72,.84]){const y=lidDn(u);add(path(label+' lower lash', [eyePoint(s,u,y,.003),eyePoint(s,u+.018,y-.005,.003)],.0018,M.lash))}
@@ -133,7 +133,7 @@ function hairGeometry(g){
    if(label.startsWith('fringe ')||label.startsWith('side swept'))g.add(surface(label+' brush sheen',8,5,(u,v)=>surf(.37+.012*sin(3*PI*u+.6)+.020*v*pow(sin(PI*u),.6),mix(-.69,.59,u)),flat(0x5e5668)));
   }
  }
- makeFrontLocks(g);makeRearLocks(g);makeTempleScallops(g);makeBackFlips(g);
+ makeFrontLocks(g);makeRearLocks(g);makeTempleScallops(g);makeBackFlips(g);makeRearLayering(g);
  lock('crown ahoge',[[.112,1.006,-.075],[.088,1.082,-.06],[-.025,1.15,-.04],[-.078,1.09,.004],[-.065,1.025,.045]],[.017,.014,.009,.014,.002],.77,M.hair);
 }
 function uniform(g){

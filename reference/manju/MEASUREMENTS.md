@@ -72,3 +72,36 @@ bust scale. Side inspection revealed that the upper eye wing wrapped too far
 backward and a temple-tip transition was too straight in profile. The rear
 lining still repeated a similar pointed shape. These visual failures motivate
 the next pass; none is captured by global width agreement.
+
+## R5 endpoint: compare the stationary geometry, not just one crop
+
+* **Face, ears and eyes.** Four-view bare envelope errors are unchanged from
+  R4: 3.0/2.1/2.8/2.5% H. The macroscopic chin, rear jaw and neck were already set
+  during that stage. The draped, shortened wing stops before the temple, instead
+  of wrapping sharply around its side surface; the iris and sclera remain
+  fixed to a shallow orbital facet. At the near-profile check the one visible
+  iris measures **10×19 px**, versus **9×19** in the reference and **13×19**
+  in R3. Oblique near/far widths are **17/12 px** versus **18/11** in the
+  reference. Frontal irises are still axially symmetric and taller than the
+  source (two 19×19 vs 20×16 and 18×17); expression and the reference's slight
+  head roll are not recovered.
+* **Hair.** Individual temple tips curve in depth toward the ear, not just
+  sideways across frontal coordinates. The rear contains interleaved curled
+  rose clumps and dark crossing blades with a short central crease. A profile
+  inspection caught an isolated upper edge standing proud of the crown; the
+  final root is embedded into the mantle and the rose layer is recessed above
+  the ends. Upper-outline means in front/oblique/side/back: 4.4/3.0/6.1/4.8% H.
+  The side hair remains too deep in the middle; forehead hairline, separate
+  black accents and curl shapes differ from the drawing. The cropped uniform
+  is simple and not a full-body replica.
+* **Scope.** These are ordinary 3D surfaces, source-independent pigments and
+  fixed outline geometry. Hair has closed cross-sections; this study does not
+  claim a welded single-shell printable asset or animation-ready hair rig.
+  The two render states contain **68 / 185 mesh objects**. The geometry hash
+  is invariant at 72 orbit poses for each. The two rendered 72-frame orbits
+  use an orthographic camera and no extra views in the inputs.
+* **Interpretation.** The natural disappearance of the far eye and the readable
+  profile, pinna and separate curls survive a complete camera orbit. That is a
+  working demonstration for this one head under these comparisons, not proof
+  that the original creator used the same pipeline or that an equivalent
+  likeness is guaranteed for another style.

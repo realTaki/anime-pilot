@@ -40,7 +40,14 @@ const sideLocks=[
 ];
 export function makeFrontLocks(g){
  for(const [name,color,edge,shine,pts] of frontLocks){
-  const rows=pts.map(([x1,y1,x2,y2])=>[front(x1,y1),front(x2,y2)]);
+  const rows=pts.map(([x1,y1,x2,y2],i)=>{const a=front(x1,y1),b=front(x2,y2),t=i/(pts.length-1);
+   // At the temple a camera-frontal trace alone has ambiguous depth.
+   // Roll the last third onto the rearward surface from the profile guide.
+   if(name==='right temple feather'||name==='left outer sweep'){
+    const k=Math.max(0,(t-.50)/.50),l=name==='right temple feather'?.214:.155;
+    a[2]-=l*k**1.55;b[2]-=l*k**1.40;
+   }
+   return [a,b];});
   g.add(tracedLock(name,rows,[0,0,1],paint(color),{depth:.019,ink,gloss,edge,shine}));
  }
  for(const [name,color,edge,pts] of sideLocks){
@@ -122,5 +129,30 @@ export function makeBackFlips(g){
    [p(.809-lx,-.359+yy,z0+.116),p(.8095-lx,-.3585+yy,z0+.117)]
   ];
   g.add(tracedLock('shoulder flip '+s+':'+j,rows,[s*.2,0,1],paint(j?0x4e4658:0x433b4b),{depth:.036,ink,edge:'left'}));
+ }
+}
+
+// A second rear view was measured independently of the frontal fringe. Broad
+// tapered sheets overlap along the back; the lining turns over at *different*
+// heights in three clumps, rather than colouring every lower tooth the same.
+export function makeRearLayering(g){
+ const curves=[
+  ['rear inner rose left',0xc77791,-.006,[[-.41,.09,-.40,.09],[-.44,-.24,-.29,-.22],[-.47,-.52,-.26,-.48],[-.48,-.73,-.26,-.63],[-.52,-.82,-.31,-.79],[-.58,-.86,-.42,-.86],[-.63,-.82,-.56,-.859],[-.65,-.81,-.649,-.81]]],
+  ['rear inner rose centre-right',0xde8a9e,-.013,[[.03,.065,.041,.065],[-.052,-.25,.135,-.24],[-.072,-.54,.159,-.49],[-.028,-.79,.154,-.70],[.011,-.91,.150,-.86],[.060,-.985,.100,-.944],[.089,-1.012,.09,-1.011]]],
+  ['rear inner rose curl right',0xd38295,-.008,[[.29,.13,.303,.13],[.249,-.15,.407,-.14],[.248,-.45,.440,-.44],[.273,-.65,.482,-.60],[.335,-.79,.511,-.69],[.415,-.83,.549,-.73],[.479,-.817,.557,-.754],[.526,-.785,.527,-.785]]],
+  ['rear crossing lock left',0x484150,.032,[[-.327,.58,-.320,.58],[-.353,.36,-.126,.37],[-.340,.07,-.099,.09],[-.322,-.22,-.095,-.20],[-.294,-.48,-.083,-.45],[-.240,-.674,-.062,-.599],[-.143,-.818,-.018,-.744],[-.05,-.883,.061,-.824],[.071,-.871,.107,-.853],[.122,-.843,.123,-.843]]],
+  ['rear crossing lock right',0x4b4452,.028,[[.280,.63,.287,.63],[.122,.39,.335,.41],[.096,.076,.327,.095],[.094,-.237,.305,-.20],[.081,-.480,.276,-.44],[.057,-.639,.219,-.60],[.006,-.751,.140,-.731],[-.074,-.823,.044,-.825],[-.114,-.85,-.057,-.854],[-.129,-.854,-.128,-.854]]],
+  ['rear central plication',0x453d4d,.048,[[-.052,.76,-.046,.76],[-.125,.61,.118,.628],[-.125,.394,.116,.396],[-.092,.241,.083,.277],[-.054,.087,.061,.123],[-.031,-.017,.021,.041],[-.012,-.115,-.011,-.115]]],
+ ];
+ for(const [name,col,off,guide] of curves){
+  function at(x,y){let t=Math.min(1,Math.max(0,(.48-y)/1.4)),cap=y>.53?Math.sqrt(Math.max(.04,1-((y-.53)/.536)**2)):1;
+   const rose=name.includes('rose'),inRoot=Math.min(1,Math.max(0,(y+.02)/.45)),lining=Math.min(1,Math.max(0,(y+.70)/.31));
+   // The upper return embeds inside the actual mantle; letting a narrow
+   // upper edge float behind the crown makes a detached needle in profile.
+   const rad=(.475-.033*inRoot)*cap+.012*t,offHere=off*(1-inRoot);
+   const inward=.047*inRoot+(rose?.107*lining:0);
+   return [x,y,-Math.sqrt(Math.max(.020,rad*rad-.96*x*x))-.058*t-offHere+inward];}
+  const guide3=guide.map(([x,y,u,v])=>[at(x,y),at(u,v)]),rose=name.includes('rose');
+  g.add(tracedLock(name,guide3,[0,0,-1],paint(col),{depth:rose?.023:.019,ink:rose?null:ink,edge:name.includes('left')?'right':'left'}));
  }
 }

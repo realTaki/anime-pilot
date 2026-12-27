@@ -16,7 +16,7 @@ export function tracedLock(label,rows,normal,mat,{depth=.024,ink,gloss,edge='lef
  const mesh=surface(label+' solid',24,52,(u,v)=>P(v,.5-.5*Math.cos(u*Math.PI*2),u>.5),mat);
  part.add(mesh);
  if(ink){const e=edge==='right'?.966:.034;part.add(surface(label+' parting ink',4,48,(u,v)=>{
-  const range=.024*Math.sin(Math.PI*v)**.65;return P(.075+.905*v,e+(u-.5)*range,false,.0021);
+  const range=.034*Math.sin(Math.PI*v)**.65;return P(.075+.905*v,e+(u-.5)*range,false,.0030);
  },ink));}
  if(gloss&&shine){const [start,w,phase]=shine;part.add(surface(label+' pigment glint',20,7,(u,v)=>{
   const fade=Math.sin(Math.PI*u)**.7,t=.18+.62*u,shift=.008*Math.sin(2.3*Math.PI*u+phase)+.004*Math.sin(4.8*u);
