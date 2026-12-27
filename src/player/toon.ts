@@ -1,7 +1,8 @@
+import { lowerContourGLSL, PILOT_PROJECTION } from "./face-projection";
 import { inkHeader, skinHeader, prepareVertex, positionExpr, normalExpr, shadowPosition, colorFlags, lightUniforms } from "./shader-host";
 import { BackSide, Color, Material, Mesh, PerspectiveCamera, ShaderMaterial, SkinnedMesh, Texture } from "three";
 import { LAMPS, light } from "../world/light";
-import { AHEAD, FACE, Face, Features, MIDDLE, SIDE, TURNED } from "./face";
+import { ACROSS, AHEAD, FACE, FACE_TURN, Face, Features, MIDDLE, SIDE, TURNED } from "./face";
 import { BEND } from "./paint/hair";
 
 /**
@@ -25,7 +26,7 @@ type Light = {
     uKey: typeof light.uKey; uKeyTint: typeof light.uKeyTint; uAir: typeof light.uAir; uDusk: typeof light.uDusk;
 };
 export type Paint = Light & { uMap: { value: Texture }; uSide: typeof SIDE; uAhead: typeof AHEAD };
-export type FacePaint = Light & Features & { uEyeTurn: { value: number } };
+export type FacePaint = Light & Features & { uFaceProjection: { value: number }; uAcross: typeof ACROSS };
 
 function lit(): Light { return { ...lightUniforms(), uAura: { value: new Color(0, 0, 0) }, uKey: light.uKey, uKeyTint: light.uKeyTint, uAir: light.uAir, uDusk: light.uDusk }; }
 
@@ -76,6 +77,8 @@ const CHEEK = `
 uniform float uSide;
 uniform vec3 uAhead;
 uniform vec3 uMiddle;
+uniform vec3 uAcross;
+uniform float uFaceProjection;
 float cheek(vec3 at, vec2 spot) {
     if (uSide == 0.0 || spot.y < 1424.0 || spot.y > 1590.0 || abs(spot.x) > 90.0) { return 0.0; }
     // Only the near cheek at first. Close to true profile the far one goes with it, or a strip of it would show past her nose.
@@ -87,6 +90,7 @@ float cheek(vec3 at, vec2 spot) {
     float most = mix(mouth, eye, smoothstep(1438.0, 1462.0, spot.y)) + 1.1 * max(0.0, spot.y - 1516.0), ahead = dot(at - uMiddle, uAhead) / dot(uAhead, uAhead) - 6.0;
     return part * max(0.0, ahead - most) * smoothstep(1424.0, 1431.0, spot.y);
 }
+${lowerContourGLSL(PILOT_PROJECTION)}
 /** Her far ear draws in to her head: from below its lobe would show under her jaw like a bump on it. */
 float tuck(vec3 at, vec2 spot) {
     return spot.x > 200.0 && spot.y > 1400.0 ? 0.35 * smoothstep(-0.70, -0.80, dot(normalize(at - uMiddle), normalize(cameraPosition - uMiddle))) : 0.0;
@@ -95,8 +99,8 @@ float tuck(vec3 at, vec2 spot) {
 /** Paint for her face, whose features the shader draws. */
 export function toonFace(face: Face): ShaderMaterial<FacePaint> {
     return new ShaderMaterial({
-        uniforms: { ...lit(), uEyeTurn: { value: 1 }, uCurve: face.uniforms.uCurve, uSlant: face.uniforms.uSlant, uClosed: face.uniforms.uClosed, uSide: face.uniforms.uSide, uAhead: face.uniforms.uAhead, uMiddle: face.uniforms.uMiddle, uBehind: face.uniforms.uBehind }, lights: true, ...colorFlags,
-        vertexShader: vertex(CHEEK, "at.xyz -= uAhead * cheek(at.xyz, uv); at.xyz = mix(at.xyz, uMiddle, tuck(at.xyz, uv));"),
+        uniforms: { ...lit(), uFaceProjection: FACE_TURN, uAcross: ACROSS, uCurve: face.uniforms.uCurve, uSlant: face.uniforms.uSlant, uClosed: face.uniforms.uClosed, uSide: face.uniforms.uSide, uAhead: face.uniforms.uAhead, uMiddle: face.uniforms.uMiddle, uBehind: face.uniforms.uBehind }, lights: true, ...colorFlags,
+        vertexShader: vertex(CHEEK, "at.xyz -= uAhead * cheek(at.xyz, uv); at.xyz += jawContour(at.xyz,uv); at.xyz = mix(at.xyz, uMiddle, tuck(at.xyz, uv));"),
         fragmentShader: fragment(FACE + `
 float gDrawn;
 vec3 decorate(vec3 base, float kind, out float drawn) { vec3 c = drawFace(base, vArt, drawn); gDrawn = drawn; return c; }
@@ -182,7 +186,7 @@ void main() {
 
 /** The outline: the model's back, swollen a little and painted nearly black, warmer round skin. */
 const inkOf = (face: number, bend = "") => new ShaderMaterial({
-    uniforms: { uPixel: light.uPixel, uTurned: TURNED, uSide: SIDE, uAhead: AHEAD, uMiddle: MIDDLE, uFace: { value: face } }, side: BackSide, ...colorFlags,
+    uniforms: { uPixel: light.uPixel, uTurned: TURNED, uSide: SIDE, uAhead: AHEAD, uMiddle: MIDDLE, uAcross: ACROSS, uFaceProjection: FACE_TURN, uFace: { value: face } }, side: BackSide, ...colorFlags,
     vertexShader: `
 ${inkHeader}
 ${CHEEK}
@@ -203,7 +207,10 @@ void main() {
         // Nose and lips, known by their place on her face in millimetres, have a line only when she is seen from the side: from the front one that comes and
         // goes there reads as dirt. The tip of her nose gets it first, bridge and lips when she is nearly in profile.
         float nose = smoothstep(1420.0, 1425.0, uv.y) * smoothstep(1487.0, 1480.0, uv.y) * smoothstep(20.0, 15.0, abs(uv.x)), tip = smoothstep(17.0, 7.0, abs(uv.y - 1460.0));
-        vShown = mix(1.0, smoothstep(mix(0.80, 0.22, tip), mix(1.0, 0.42, tip), uTurned), nose);
+        // The exposed silhouette eventually draws the nose; defer a floating
+        // internal inverted-hull stroke during the transition.
+        float noseTurn=mix(uTurned,smoothstep(0.36,0.84,uTurned),uFaceProjection);
+        vShown = mix(1.0, smoothstep(mix(0.80, 0.22, tip), mix(1.0, 0.42, tip), noseTurn), nose);
         // The middle of the cheek toward the viewer needs none. It is pressed back, and from afar, where the outline is thick, that would come through as a
         // line under her eye. From well to the side the hollow beside her nose is part of it. The edge of her jaw keeps its line.
         float x = uv.x * sign(uSide), above = smoothstep(1410.0, 1413.0, uv.y - 0.6 * x), aside = abs(uSide);
@@ -213,6 +220,7 @@ void main() {
         if (uv.x > 200.0 && uv.y > 1400.0) { float across = uv.x - 300.0; vShown *= across > -22.0 ? smoothstep(9.0, 4.0, across) : smoothstep(-53.0, -48.0, across); }
         // The outline goes back with her cheeks, or it would stand out past them.
         at.xyz -= uAhead * cheek(at.xyz, uv);
+        at.xyz += jawContour(at.xyz,uv);
         at.xyz = mix(at.xyz, uMiddle, tuck(at.xyz, uv));
     }
     at.xyz += n * clamp(far * uPixel * 1.6, 0.0004, 0.006) * vShown;

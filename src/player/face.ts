@@ -1,3 +1,4 @@
+import { eyeProjectionGLSL, PILOT_PROJECTION } from "./face-projection";
 import { MathUtils, Object3D, Quaternion, Vector2, Vector3 } from "three";
 import { tempo } from "./tempo";
 
@@ -69,7 +70,7 @@ export const FACE = `
 uniform vec2 uCurve[${COUNT}];
 /** Way to the viewer across her face, right and up, and how far her lids are closed. */
 uniform vec2 uSlant;
-uniform float uEyeTurn;
+uniform float uFaceProjection;
 uniform float uClosed;
 /** How far she is seen from the side: 0 up to 18 degrees, then slowly up to 1 in profile, or -1 from her right. */
 uniform float uSide;
@@ -154,6 +155,8 @@ vec3 drawEar(vec3 c, vec2 p) {
     return mix(c, ${vec(0x4f2620)}, 0.90 * cover(line));
 }
 
+${eyeProjectionGLSL(PILOT_PROJECTION)}
+
 vec3 drawFeatures(vec3 skin, vec2 at, out float drawn) {
     vec3 c = pow(max(skin * LIFT, vec3(0.0)), vec3(1.0 / 2.2));
     float pixel = 0.5 * (length(dFdx(at)) + length(dFdy(at))), side = at.x < 0.0 ? -1.0 : 1.0;
@@ -167,33 +170,35 @@ vec3 drawFeatures(vec3 skin, vec2 at, out float drawn) {
     // From afar a line keeps the width of a pixel, or her mouth would fade away.
     float least = pixel * 0.9;
 
+    // Nose and mouth retain their drawing at the endpoints.
+    float turnStudy=eyeOblique(uSide)*uFaceProjection;
     // Beside her nose lies a leaf of shade, on the side away from the light, with a short stroke under it. As she turns it stays on the side that is seen.
-    vec2 nose = vec2((at.x - 8.0 * clamp(uSlant.x, 0.0, 0.7)) / (1.0 + 0.8 * min(0.6, abs(uSlant.x))), at.y);
-    float clear = 1.0 - smoothstep(1.06, 1.19, abs(uSlant.x));
+    vec2 nose = vec2((at.x - 8.0 * clamp(uSlant.x, 0.0, 0.7)) / (1.0 + (0.8-${PILOT_PROJECTION.noseSpreadReduction.toFixed(6)}*turnStudy) * min(0.6, abs(uSlant.x))), at.y);
+    float clear = mix(1.0 - smoothstep(1.06, 1.19, abs(uSlant.x)), 1.0-smoothstep(0.43,0.62,abs(uSide)),uFaceProjection);
     c = mix(c, ${vec(0xefbfb8)}, 0.95 * clear * smoothstep(0.35 + 0.5 * gPixel, -0.35 - 0.5 * gPixel, outlined(nose, ${AT_NOSE}, ${FINE})));
     c = mix(c, ${vec(0x57413a)}, 0.90 * clear * cover(lashlet(vec2(at.x - 8.0 * clamp(uSlant.x, 0.0, 0.7), at.y), vec2(-1.4, 1457.7), vec2(-0.2, 1455.0), 0.85)));
     // Her mouth fades between the two strokes.
     c = mix(c, ${vec(0xe9b7a9)}, 0.45 * smoothstep(1.0, 0.0, length((half_ - vec2(0.0, 1434.0)) / vec2(5.0, 1.2))));
     float mouth = cover(brushed(half_, ${AT_MOUTH}, ${FINE}, max(vec3(0.5, 1.35, 0.9), vec3(least)))) * smoothstep(1.4, 4.6, half_.x) * (1.0 - smoothstep(0.85, 1.15, -side * uSlant.x));
+    float arc = ${PILOT_PROJECTION.mouth.yMm.toFixed(6)} - ${PILOT_PROJECTION.mouth.curve.toFixed(6)} * at.x * at.x;
+    float oneStroke = cover(max(abs(at.y-arc)-${PILOT_PROJECTION.mouth.halfStrokeMm.toFixed(6)},abs(at.x)-${PILOT_PROJECTION.mouth.halfWidthMm.toFixed(6)}));
+    oneStroke *= 1.0 - smoothstep(0.85, 1.15, -side * uSlant.x);
+    mouth = mix(mouth,oneStroke,uFaceProjection*smoothstep(0.008,0.085,abs(uSide))*(1.0-smoothstep(0.49,0.88,abs(uSide))));
     c = mix(c, mix(${vec(0x7d5a50)}, ${vec(0x3d2925)}, smoothstep(3.0, 9.0, half_.x)), mouth);
     float aside = max(0.0, uSide * side), browed = 0.95 * cover(brushed(half_ - vec2(0.0, 3.2 * aside), ${AT_BROW}, ${LONG}, max(vec3(0.9, 3.0, 0.2), vec3(least, least, 0.2))));
     c = mix(c, ${vec(0x1f1817)}, browed);
     drawn = max(mouth, browed);
 
-    // A front-drawn eye on the turning mesh suffers additional foreshortening:
-    // its far outer half disappears around the contour. Anime turnarounds keep
-    // a larger fraction of that eye readable at three-quarter view. Compensate
-    // in drawing coordinates, not by pushing the socket or whole cheek.
-    // Fade to the original measurement at the front and at true profile.
-    float gazeTurn = abs(uSide);
-    float oblique = smoothstep(0.035, 0.25, gazeTurn) * (1.0 - smoothstep(0.40, 0.76, gazeTurn)) * uEyeTurn;
-    float farEye = step(side * uSlant.x, 0.0);
-    float eyeWidth = 1.0 + oblique * mix(0.055, 0.39, farEye);
-    float eyeCentre = ${EYE_X.toFixed(1)} - 6.0 * oblique * farEye;
-    vec2 p = vec2((half_.x - eyeCentre) / eyeWidth,
-                  (at.y - ${EYE_Y.toFixed(1)} + 0.75 * oblique * farEye) /
-                  (1.0 - 0.024 * oblique * farEye));
+    // The farther eye is adjusted as one coherent drawing. Its artwork also
+    // retreats into the far face as the surface turns through the tangent.
+    float farEye=step(side*uSlant.x,0.0);
+    vec2 p=eyeDrawing(half_,vec2(${EYE_X.toFixed(1)},${EYE_Y.toFixed(1)}),uSide,farEye,uFaceProjection);
+    vec3 facetNormal=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
+    float facing=abs(dot(facetNormal,normalize(cameraPosition-vWorld)));
+    float eyePresence=eyeCoverage(facing,uSide,farEye,uFaceProjection);
     if (abs(p.x) > 34.0 || p.y < -16.0 || p.y > 22.0) { return pow(c, vec3(2.2)) / mix(LIFT, LESS, drawn); }
+    vec3 beforeEye = c;
+    float beforeDrawn = drawn;
     // The eye farther from the viewer hides its inner lashes behind the bridge of the nose, and its outer ones reach round the side of her face.
     // On the nearer eye they end sooner until the cheek is pressed back, or her temple would draw them out into a spike.
     float far = smoothstep(0.35, 0.75, -side * uSlant.x), near = smoothstep(0.10, 0.50, side * uSlant.x) * (1.0 - aside);
@@ -245,6 +250,9 @@ vec3 drawFeatures(vec3 skin, vec2 at, out float drawn) {
     gBright *= 1.0 - lashes;
     c = mix(c, mix(${vec(0x17131a)}, ${vec(0x2b1412)}, smoothstep(3.0, -4.0, p.y) * smoothstep(12.0, 17.0, p.x) * (1.0 - uClosed)), lashes);
     drawn = max(drawn, max(max(open, ticks), lashes));
+    c = mix(beforeEye,c,eyePresence);
+    drawn = mix(beforeDrawn,drawn,eyePresence);
+    gBright *= eyePresence;
     return pow(c, vec3(2.2)) / mix(LIFT, LESS, drawn);
 }
 
@@ -262,7 +270,9 @@ export type Features = { uCurve: { value: Vector2[] }; uSlant: { value: Vector2 
 /** 1 when she is seen well from the side: only then do nose and lips get an outline. */
 export const TURNED = { value: 0 };
 /** The same for the reshaping of her cheeks: which side she is seen from, 0 to 1 either way, one millimetre straight ahead of her, and where her head bone is. The outline moves with it. */
-export const SIDE = { value: 0 }, AHEAD = { value: new Vector3() }, MIDDLE = { value: new Vector3() };
+export const SIDE = { value: 0 }, AHEAD = { value: new Vector3() }, MIDDLE = { value: new Vector3() }, ACROSS = { value: new Vector3() };
+/** Shared by the filled face and its outline so neither can drift away. */
+export const FACE_TURN = {value:1};
 
 /** The parts of her face that move. */
 export class Face {
@@ -352,7 +362,10 @@ export class Face {
         uniforms.uSide.value = Math.sign(this.way.x) * MathUtils.smoothstep(angle, 18, 90) * (1 - MathUtils.smoothstep(angle, 116, 168));
         uniforms.uBehind.value = MathUtils.smoothstep(angle, 122, 132);
         // One millimetre of her model, straight ahead of her.
-        uniforms.uAhead.value.set(0, 0, 0.001 * this.head.getWorldScale(this.place).x).applyQuaternion(this.turn.invert());
+        const mm = 0.001 * this.head.getWorldScale(this.place).x;
+        this.turn.invert();
+        uniforms.uAhead.value.set(0,0,mm).applyQuaternion(this.turn);
+        ACROSS.value.set(mm,0,0).applyQuaternion(this.turn);
         const out = Math.max(0.45, this.way.z);
         uniforms.uSlant.value.set(Math.max(-1.2, Math.min(1.2, this.way.x / out)), Math.max(-1, Math.min(1, this.way.y / out)));
         this.clock += dt;

@@ -1,7 +1,15 @@
+import { PILOT_PROJECTION, eyeProjectionGLSL, lowerContourGLSL } from "../../src/player/face-projection";
 import assert from "node:assert/strict";
 import { Mesh, Bone, SkinnedMesh } from "three";
 import bake from "../../models/pilot";
 const { root, animations } = await bake();
+// Another character can supply different landmarks and angular intervals.
+const alternate = { ...PILOT_PROJECTION, farEye: { ...PILOT_PROJECTION.farEye, insetMm: 7.25 },
+    lowerFace: { ...PILOT_PROJECTION.lowerFace, lateralMm: 4.5 } };
+assert.notEqual(eyeProjectionGLSL(alternate),eyeProjectionGLSL(PILOT_PROJECTION));
+assert.notEqual(lowerContourGLSL(alternate),lowerContourGLSL(PILOT_PROJECTION));
+assert.throws(() => eyeProjectionGLSL({ ...PILOT_PROJECTION,
+    farEye: { ...PILOT_PROJECTION.farEye, retireBy: 0.20 } }));
 let triangles = 0,
     bones = 0,
     meshes = 0;

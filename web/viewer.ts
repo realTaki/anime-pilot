@@ -142,7 +142,7 @@ async function start() {
         for (const o of root.children) if (o instanceof T.Mesh) o.visible = ink || o === mesh;
         keySculpt.visible = !ink;
         key.intensity = ink ? 2.2 : 0.35;
-        (inkSkin as T.ShaderMaterial).uniforms.uEyeTurn.value = v === "refined" ? 1 : 0;
+        (inkSkin as T.ShaderMaterial).uniforms.uFaceProjection.value = v === "refined" ? 1 : 0;
         mesh.geometry = ink ? surface : form;
         mesh.material = ink ? inkSkin : porcelain;
         outline.geometry = surface;
@@ -222,13 +222,15 @@ async function start() {
     // Deterministic test/inspection entry: rest pose and fixed lens for both versions.
     Object.assign(window, {
         pilotStudy: {
-            capture(yaw: number, v: Variant, mode: Style, full = false) {
+            capture(yaw: number, v: Variant, mode: Style, full = false, withInk = true) {
                 if (motion.value) throw Error("Select the rest pose before a comparison");
                 apply(v, mode);
                 preset(yaw, full);
+                outline.visible = mode === "ink" && withInk;
                 draw(0);
                 return renderer.domElement.toDataURL("image/png");
             },
+            outline(visible:boolean) { outline.visible=visible; draw(0); },
             stats: {
                 bones: rest.size,
                 clips: animations.length,

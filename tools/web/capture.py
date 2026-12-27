@@ -10,9 +10,9 @@ VIEWER = ROOT / "dist" / "anime-pilot.html"
 OUT = ROOT / "dist" / "renders"
 
 
-def capture(page, name, yaw, variant, style, full=False):
+def capture(page, name, yaw, variant, style, full=False, with_ink=True):
     url = page.evaluate(
-        "args => window.pilotStudy.capture(...args)", [yaw, variant, style, full]
+        "args => window.pilotStudy.capture(...args)", [yaw, variant, style, full, with_ink]
     )
     (OUT / f"{name}.png").write_bytes(base64.b64decode(url.split(",", 1)[1]))
 
@@ -35,9 +35,15 @@ def main():
         page.wait_for_function("!!window.pilotStudy", timeout=180_000)
         print(page.evaluate("window.pilotStudy.stats"), flush=True)
         for style in ("ink", "sculpt"):
-            for yaw in (0, -30, -45, -60, -90, 30, 45, 60, 90):
+            for yaw in (0, -30, -45, -52, -56, -60, -75, -90, 30, 45, 52, 56, 60, 75, 90):
                 for version in ("classic", "refined"):
                     capture(page, f"{style}-{version}-{yaw}", yaw, version, style)
+        for yaw in (30, 45, 56, -45):
+            for version in ("classic", "refined"):
+                capture(page, f"no-ink-{version}-{yaw}", yaw, version, "ink", with_ink=False)
+        for yaw in range(46,65,2):
+            for side in (yaw,-yaw):
+                capture(page, f"continuous-{side}", side, "refined", "ink")
         page.get_by_role("button", name="Full body").click()
         page.select_option("#motion", index=2)
         page.wait_for_timeout(1000)
@@ -53,7 +59,7 @@ def main():
             assert (OUT / f"sculpt-classic-{yaw}.png").read_bytes() == (OUT / f"sculpt-refined-{yaw}.png").read_bytes()
         assert not issues, issues
         assert not external, external
-        print("37 real WebGL views; no external HTTP requests or browser errors.")
+        print("89 real WebGL views; no external HTTP requests or browser errors.")
         browser.close()
 
 
