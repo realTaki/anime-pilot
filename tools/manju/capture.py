@@ -11,4 +11,6 @@ with sync_playwright() as pw:
   degs=range(0,360,5) if a.orbit else [0,40,70,75,90,130,180,240,280,320]
   for yaw in degs:
    b=page.evaluate('([a,h])=>manjuStudy.capture(a,h,560)',[yaw,h]);(out/f'{name}-{yaw:03}.png').write_bytes(base64.b64decode(b.split(',')[1]))
+ for yaw in [0,40,90,180]:
+  b=page.evaluate('(a)=>manjuStudy.capture(a,true,760,2.51,-.005)',yaw);(out/f'bust-{yaw:03}.png').write_bytes(base64.b64decode(b.split(',')[1]))
  print(page.evaluate('({meshChildren:manjuStudy.meshCount,render:manjuStudy.stats()})'));browser.close()

@@ -52,13 +52,11 @@ view-dependent corrections.
   nose points to opposite screen sides. Repeated/held views are present.
   The source poses and our nominal yaw angles are not exact geometric ground truth.
 * Crown volume, dark outer mass, asymmetrical front fall, rose lining, and a
-  single cowlick are fit from the separate hair clip. A sailor collar, bib,
-  and neckerchief provide scale at bust level; sleeves, skirt and lower body
-  were not reconstructed. Back features hidden by the hair are extrapolations.
+  single cowlick are fit from the separate hair clip. A sailor collar, bib, neckerchief and cropped sleeves provide scale at bust level; skirt and lower body were not reconstructed. Back features hidden by the hair are extrapolations.
 
 ## Independent checks
 
-Three actual modeling/rendering passes were inspected. The first ear collapsed
+The original prototype and multiple independently rendered revision passes were inspected. The first ear collapsed
 edge-on and the rear cap showed a horizontal seam. A continuous crown-to-tail
 surface, angled pinnae with partially buried rims and separate curved eye
 pigment layers replaced those constructions. For the resulting numerical
@@ -73,6 +71,7 @@ comparison sheets are not dependencies of the public model.
 python tools/manju/capture.py /path/to/private/renders --orbit
 python tools/manju/compare.py /path/to/private/videos /path/to/private/renders /path/to/private/qa
 python tools/manju/measure.py /path/to/private/videos /path/to/private/renders
+python tools/manju/bust-sheet.py /path/to/private/videos /path/to/private/renders /path/to/private/qa/hair-bust.jpg
 node tools/manju/ear-projection.mjs
 python tools/manju/orbit.py /path/to/private/renders /path/to/private/qa/fixed-orbit.mp4
 ```

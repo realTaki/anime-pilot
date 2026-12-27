@@ -53,3 +53,22 @@ published example used no special technique or that neutral geometry alone
 reproduces every drawing. The most informative next controlled change is to
 fit the ear root and the hair-clump silhouettes against matched side *and*
 rear frames before introducing any camera-dependent adjustment.
+
+## R4 measured fixed-geometry change
+
+All rows still use the same source moments and unwarped crop. Front, oblique,
+near-profile and rear bare-head mean absolute width errors are **3.0%, 2.1%,
+2.8%, 2.5% H**. Hair upper-envelope errors are **4.5%, 3.1%, 6.1%, 4.8% H**.
+This is not a monotonic aggregate win: R3's rear outline was closer despite
+having much less useful strand detail. The full ear at 75° now projects to
+0.171 by 0.223 H. The reference's partially exposed outline is ~0.156 by 0.246 H.
+
+R4 fits the lower jaw, cheek and nose depth and smaller ear separately from the
+orbital facets. Closed two-guide locks replace most generic hair ribbons.
+Eight asymmetric bangs, four cheek clumps, an outer and rose rear layer, two
+wrapped temple commas and two different upturned tips on each shoulder are
+physical geometry. Cropped sleeves and a folded, double-striped yoke establish
+bust scale. Side inspection revealed that the upper eye wing wrapped too far
+backward and a temple-tip transition was too straight in profile. The rear
+lining still repeated a similar pointed shape. These visual failures motivate
+the next pass; none is captured by global width agreement.
