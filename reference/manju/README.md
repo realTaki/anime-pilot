@@ -72,6 +72,7 @@ python tools/manju/capture.py /path/to/private/renders --orbit
 python tools/manju/compare.py /path/to/private/videos /path/to/private/renders /path/to/private/qa
 python tools/manju/measure.py /path/to/private/videos /path/to/private/renders
 python tools/manju/overlay.py /path/to/private/qa
+python tools/manju/close-inspection.py /path/to/private/videos /path/to/private/renders /path/to/private/qa
 python tools/manju/bust-sheet.py /path/to/private/videos /path/to/private/renders /path/to/private/qa/hair-bust.jpg
 node tools/manju/ear-projection.mjs
 python tools/manju/orbit.py /path/to/private/renders /path/to/private/qa/fixed-orbit.mp4

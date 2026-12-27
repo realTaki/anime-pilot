@@ -105,3 +105,36 @@ the next pass; none is captured by global width agreement.
   working demonstration for this one head under these comparisons, not proof
   that the original creator used the same pipeline or that an equivalent
   likeness is guaranteed for another style.
+
+## R6: individual fringe and face-area inspection
+
+R5's central hair read as one broad slab, largely because its separate lofts
+shared nearly identical depth. R6 remeasures narrow tapered outlines with
+independent world-space depth guides. Tips move onto the actual forehead
+rather than remaining on a generic hemisphere. Roots retain a physically
+continuous dark underlayer; gaps between the lower wisp tips are intentional.
+A far-side forehead sliver was localized with scene ray intersections to
+approximately 39–50° of the cranial front. The underlayer was adjusted in
+this small anatomical interval, not according to the viewing angle.
+The new locks carry tapered curved seam marks and directional pigment marks
+on the very same solid surfaces.
+
+Eyes are still stationary curved pigment geometry. The upper lash extension
+now follows the actual eyelid boundary; placing the lower edge above that
+boundary removes a dark detached patch seen on the white in initial R6
+renders. Red iris pigment is continuous vertex coloration instead of
+overlapping hard ellipse fragments. Upper-lid definition and the partial
+ear's fold rendering are improved. The sailor bust now continues beyond the
+comparison crop; the shoulders, lapel, sleeve seam and neckerchief fold are
+3D surfaces rather than cut-off wedges.
+
+The comparison clips are imperfect. In the hair clip, both turn passes
+return via essentially the same visible face side; we have not established
+an equivalent opposite-side profile. The larger inspection sheets document
+the other camera renders without pretending that a mirrored source image is
+additional evidence. The bald clip visibly changes side, allowing both
+near-profile checks.
+
+Limitations: collar depth and cloth folds remain simplified; long side
+clumps are still broader and stiffer than the source. The aim is a
+reusable, fixed-geometry modeling path rather than a production-ready asset.

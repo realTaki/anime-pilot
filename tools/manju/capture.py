@@ -7,7 +7,7 @@ out=a.out.resolve();out.mkdir(exist_ok=True,parents=True);root=Path(__file__).re
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),headless=True,args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
  page=browser.new_page(viewport={'width':600,'height':660});page.goto((root/'dist/manju/index.html').as_uri());page.wait_for_function('!!window.manjuStudy',timeout=90000)
- key=[0,40,70,75,90,130,180,240,280,320]
+ key=[0,40,70,75,90,130,180,240,270,280,320]
  def grab(name,wig,yaws):
   for yaw in yaws:
    b=page.evaluate('([a,h])=>manjuStudy.capture(a,h,560)',[yaw,wig]);(out/f'{name}-{yaw:03}.png').write_bytes(base64.b64decode(b.split(',')[1]))
