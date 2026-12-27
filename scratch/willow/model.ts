@@ -1,12 +1,12 @@
 import * as T from 'three';
-import { skeleton } from '../bones';
-import { buildRig, kneeChains } from '../rig';
-import { figureOf, flesh, rim } from '../figure';
-import { carve, table } from '../form';
-import { Sculpt } from '../sculpt';
-import { buildHands } from '../hands';
-import { willow as defaultWillow, type WillowProfile } from './profile';
-import { V, TAU, mix, sat, smooth, path, Patterns, type Carry } from './pattern';
+import { skeleton } from '../../models/bones';
+import { buildRig, kneeChains, boundArms } from '../../models/rig';
+import { figureOf, flesh, rim } from '../../models/figure';
+import { carve, table } from '../../models/form';
+import { Sculpt } from '../../models/sculpt';
+import { buildHands } from '../../models/hands';
+import { willow as defaultWillow,MANTLE_RIBS,type WillowProfile } from './profile';
+import { V, TAU, mix, sat, smooth, path, Patterns, type Carry } from '../../base/garments/pattern';
 
 const sin=Math.sin, cos=Math.cos, abs=Math.abs, max=Math.max;
 const sample=(rows:ReadonlyArray<readonly number[]>,x:number,k:number)=>table(rows as number[][],x,k);
@@ -31,9 +31,16 @@ function drapeShape(W:WillowProfile,a:number,v:number) {
 export async function makeWillow(W:WillowProfile=defaultWillow) {
   const C=W.palette,coatShape=(a:number,v:number)=>drapeShape(W,a,v);
   const {root,bones}=skeleton();
-  const angles=[.68,1.35,2.05,2.81,3.47,4.23,4.92,5.60];
-  const binds=[.84,.47,.08];const chains=angles.map((a,i)=>({name:'mantle'+i,parent:'pelvis',points:binds.map(v=>coatShape(a,v))}));
-  const rig=buildRig(root,bones,[...kneeChains(),...chains]), fig=figureOf(rig), P=new Patterns(root,rig);
+  const angles=MANTLE_RIBS;
+  const binds=[.88,.47,0];const chains=angles.map((a,i)=>({name:'mantle'+i,parent:'pelvis',points:binds.map(v=>coatShape(a,v))}));
+  // Small sewn sleeve folds hang from the middle of the arm; the shoulder
+  // seam and wrist cuffs stay attached to the anatomical arm.
+  const arms=boundArms(),sleeveChains=['l','r'].flatMap(side=>['upperarm','lowerarm'].map((part,i)=>{
+    const parent=part+'_'+side,a=arms.get(parent)!,b=arms.get((i===0?'lowerarm':'hand')+'_'+side)!;
+    const center=a.clone().lerp(b,.55);
+    return {name:'sleeve_'+part+'_'+side,parent,points:[center,center.clone().add(V(0,-.065,0))]};
+  }));
+  const rig=buildRig(root,bones,[...kneeChains(),...chains,...sleeveChains]), fig=figureOf(rig), P=new Patterns(root,rig);
   const f=flesh(rig,fig);const skin:Carry=(p,add)=>f(p.x,p.y,p.z,add);
   const torso:Carry=(p,add)=>f(p.x*.83,p.y,p.z*.82,add);
   const hip=P.rigid('pelvis');
@@ -139,7 +146,7 @@ export async function makeWillow(W:WillowProfile=defaultWillow) {
   // A split-back travelling coat is a pair of open, lined panels. Edge guides
   // follow the same hem and armature as the cloth; the back slit is real.
   const cloth:Carry=(p,add)=>{
-    const a=(Math.atan2(p.x,(p.z+.016)*1.26)+TAU)%TAU,angle=a<.68?.68:a>5.6?5.6:a;
+    const a=(Math.atan2(p.x,(p.z+.016)*1.26)+TAU)%TAU,angle= Math.max(angles[0],Math.min(angles[angles.length-1],a));
     let i=0;while(i<angles.length-2&&angle>angles[i+1])i++;
     const q=sat((angle-angles[i])/(angles[i+1]-angles[i]));
     const upper=smooth(.978,1.138,p.y),zone=p.y>.81?[0,1]:[1,2];
@@ -151,7 +158,7 @@ export async function makeWillow(W:WillowProfile=defaultWillow) {
     const side=tag(s),coat=(u:number,v:number)=>{const gap=1.10+.07*(1-v)+.055*sin(2*Math.PI*v);
       const slit=.003+.136*(1-smooth(.03,.57,v))+.013*sin(v*Math.PI);
       const a=s*mix(gap,Math.PI-slit,u);return coatShape(a,v);};
-    P.surface('Open mantle panel '+side,35,32,(u,v)=>coat(s>0?u:1-u,v),C.coat,cloth,false,.0018);
+    P.surface('Open mantle panel '+side,35,32,(u,v)=>coat(s>0?u:1-u,v),C.coat,cloth,false,W.fabric.mantle.thickness);
     for(const edge of [0,1])P.cord('Mantle facing '+side+edge,path(35,v=>coat(edge,v)),.0024,C.piping,cloth);
     P.cord('Mantle hem '+side,path(45,u=>coat(u,0)),.0022,C.piping,cloth);
     // The open front's broad turned-back facing gives the coat a real lining.
@@ -175,7 +182,17 @@ export async function makeWillow(W:WillowProfile=defaultWillow) {
       center.y-=.015*sin(Math.PI*t);center.addScaledVector(A,(r+fl)*sin(a));center.addScaledVector(B,(r+fl)*cos(a)*1.03);return center;
     };
     const armCarry=limb(s,'arm'),armArc=(u:number)=>TAU*(1-u);
-    P.surface('Bishop sleeve '+side,52,26,(u,v)=>sleeve(armArc(u),1-v),C.coat,armCarry,true,.003);
+    const sleeveCarry:Carry=(p,add)=>{
+      const d=fig.arm(abs(p.x),p.y,p.z).down;
+      const mid=shoulder.clone().addScaledVector(axis,d);
+      const drape=sat(.60+(mid.y-p.y)*14);
+      const free=.70*drape*smooth(.15,.213,d)*(1-smooth(.355,.432,d));
+      const lower=smooth(.205,.275,d);
+      armCarry(p,(bone,w)=>add(bone,w*(1-free)));
+      add(P.joint('sleeve_upperarm_'+side+'_0'),free*(1-lower));
+      add(P.joint('sleeve_lowerarm_'+side+'_0'),free*lower);
+    };
+    P.surface('Bishop sleeve '+side,52,26,(u,v)=>sleeve(armArc(u),1-v),C.coat,sleeveCarry,true,W.fabric.sleeve.thickness);
     const cuff=(a:number,v:number)=>sleeve(a,.923+.077*v,.004+.004*sin(Math.PI*v));
     P.surface('Gathered linen cuff '+side,48,5,(u,v)=>cuff(armArc(u),1-v),C.collar,armCarry);
     const roll=(a:number,v:number)=>sleeve(a,.012+v*.18+.024*sin(a),.004+.012*sin(Math.PI*v));
@@ -184,7 +201,7 @@ export async function makeWillow(W:WillowProfile=defaultWillow) {
     // Sewn sleeve crease sits on the actual surface and follows elbow flexion.
     for(const [i,phase] of [.3,2.5,4.5].entries())P.cord('Sleeve tuck '+side+i,path(12,v=>{
       const t=mix(.67,.955,v);return sleeve(phase+.24*sin(Math.PI*v),t,.001);
-    }),.0011,C.piping,armCarry);
+    }),.0011,C.piping,sleeveCarry);
     // A curved, folded back collar joins sleeves and coat without wrapping the bare front.
     const shawl=(u:number,v:number)=>{const a=s*mix(1.08,Math.PI,u),p=coatShape(a,1);
       const sideMix=Math.pow(sat((cos(a)+1)/1.47),2);

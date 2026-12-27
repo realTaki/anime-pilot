@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {turnWorld, type Rig} from '../rig';
+import {turnWorld, type Rig} from '../../models/rig';
+import {MANTLE_RIBS} from './profile';
 const axis={x:new T.Vector3(1,0,0),y:new T.Vector3(0,1,0),z:new T.Vector3(0,0,1)};
 export const wardrobePoses=['standing','stride','greet','offer'] as const;
 export type Pose=typeof wardrobePoses[number];
@@ -28,8 +29,8 @@ export function wardrobePoser(rig:Rig){
         turn('lowerarm_'+t,'x',s>0?-33:-10);
       }
     }
-    for(let i=0;i<8;i++){
-      const front=i<4?1:-1;
+    for(let i=0;i<MANTLE_RIBS.length;i++){
+      const front=i<MANTLE_RIBS.length/2?1:-1;
       for(let j=0;j<3;j++){
         if(name==='stride'){turn('mantle'+i+'_'+j,'x',j===0?7:5);turn('mantle'+i+'_'+j,'z',-front*(j===0?2:1.2));}
         if(name==='greet'){turn('mantle'+i+'_'+j,'z',front*1.5);}

@@ -1,3 +1,5 @@
+import type { Textile } from '../../base/garments/textile';
+export const MANTLE_RIBS = Array.from({length:12},(_,i)=>.99+(2*Math.PI-1.98)*i/11);
 // Measurements in metres in the Pilot bind space: +Y up, +Z toward camera.
 // Character-owned data. The visible wardrobe can be replaced without touching the head rig.
 export const willow = {
@@ -13,7 +15,13 @@ export const willow = {
   shorts: { waist:.999, fork:.825, seam:.911, hem:.828 },
   boots: { top:.456, cuffLow:.361, ankle:.118, sole:.021 },
   // height fraction, half width, front depth, back depth, z centre
-  mantle: [[0,.239,.124,.168,-.023],[.12,.238,.124,.171,-.025],[.33,.212,.118,.163,-.023],[.60,.167,.110,.126,-.016],[.8,.146,.111,.109,-.009],[1,.169,.113,.102,-.008]],
+  mantle: [[0,.239,.124,.168,-.023],[.12,.238,.124,.171,-.025],[.33,.218,.126,.171,-.023],[.60,.185,.120,.143,-.016],[.8,.157,.118,.120,-.009],[1,.169,.113,.102,-.008]],
+  // Native Pilot coat: stiff 15, loose 9, damping .5, air 1.15, limit .19.
+  // Willow has a broader, much lighter and more fluid travelling mantle.
+  fabric: {
+    mantle:{ thickness:.0018, stiff:9, loose:6.4, damping:.65, air:1.8, inertia:.40, weight:5, limit:.43 },
+    sleeve:{ thickness:.0026, stiff:17, loose:12, damping:.72, air:1.3, inertia:.19, weight:5, limit:.35 }
+  },
   sleeves:[[0,.055],[.055,.070],[.12,.066],[.25,.057],[.52,.056],[.73,.068],[.84,.071],[.92,.052],[1,.032]]
 } as const;
 
@@ -24,5 +32,6 @@ export type WillowProfile = {
   blouse: {bottom:number;top:number;pleats:number};
   shorts: {waist:number;fork:number;seam:number;hem:number};
   boots: {top:number;cuffLow:number;ankle:number;sole:number};
+  fabric: {mantle: Textile;sleeve: Textile};
   mantle: ReadonlyArray<readonly number[]>;sleeves:ReadonlyArray<readonly number[]>;
 };

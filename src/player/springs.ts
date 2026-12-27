@@ -26,6 +26,10 @@ export type Swing = {
     inside?: Limb[]; clear?: number;
     /** The skirt is open in front: its first and last chain are no neighbours, and none may pass the one beside it, or the cloth would fold inside out. */
     open?: boolean;
+    /** Optional clearance reserve in metres: keep each hanging rib near or
+     * outside its original radial envelope when directional wind pushes it
+     * against the body. Used by roomy thin garments; omitted by legacy Pilot. */
+    radialSlack?: number;
     /** What the cloth has to stay inside of, `spare` away: the staff she carries across it. */
     outside?: Limb[]; spare?: number;
     /** Chains of an earlier swing that this one lies on: whatever lifts them lifts it as far. */
@@ -39,6 +43,9 @@ export type Swing = {
     /** The glove that hangs over the opposite flap. */
     glove?: Object3D;
 };
+
+/** Optional external air velocity in world metres per second. Omit it to keep Pilot's original ambient breeze. */
+export type Weather = { wind?: Vector3; ambient?: number };
 
 type Strand = {
     parent: Object3D; bones: Object3D[]; swing: Swing;
@@ -55,7 +62,7 @@ type Strand = {
     /** `lift` of the chains it lies on. */
     under: number[][];
     /** In an open skirt: the way to the end of each bone from the chain beside it, nearer to the middle of the row, in the pose it was made in. */
-    apart: Vector3[];
+    apart: Vector3[]; radial: number[];
     /** Resting distance left of the spine and position in the row of chains. */
     across: number[]; row: number;
     /**
@@ -203,7 +210,7 @@ export class Springs {
                 if (bones.length < 2) { throw new Error("no chain called " + name); }
                 const parent = bones[0].parent;
                 if (parent === undefined || parent === null) { throw new Error(name + " hangs on nothing"); }
-                const n = bones.length - 1, grown = parent.getWorldScale(new Vector3()).x, strand: Strand = { parent, bones, swing, rest: [], reach: [], length: [], at: [], speed: [], upright: parent.getWorldQuaternion(new Quaternion()).invert(), hub: parent.worldToLocal(middle.clone()), out: bones[n].getWorldPosition(new Vector3()).sub(bones[0].getWorldPosition(from)).setY(0).normalize(), made: [], lift: [], beside: [], under: [], apart: [], row: ring.length, across: [], stood: [], place: [], before: [] };
+                const n = bones.length - 1, grown = parent.getWorldScale(new Vector3()).x, strand: Strand = { parent, bones, swing, rest: [], reach: [], length: [], at: [], speed: [], upright: parent.getWorldQuaternion(new Quaternion()).invert(), hub: parent.worldToLocal(middle.clone()), out: bones[n].getWorldPosition(new Vector3()).sub(bones[0].getWorldPosition(from)).setY(0).normalize(), made: [], lift: [], beside: [], under: [], apart: [], radial: [], row: ring.length, across: [], stood: [], place: [], before: [] };
                 for (let i = 0; i < n; i++) {
                     strand.rest.push(bones[i].quaternion.clone());
                     strand.reach.push(bones[i + 1].position.clone().multiplyScalar(grown));
@@ -211,6 +218,7 @@ export class Springs {
                     strand.at.push(new Vector3()); strand.speed.push(new Vector3()); strand.lift.push(0);
                     bones[i + 1].getWorldPosition(dir);
                     strand.across.push(dir.x - chestAt.x);
+                    strand.radial.push(dir.clone().sub(middle).dot(strand.out));
                     dir.sub(bones[i].getWorldPosition(from));
                     strand.made.push(Math.atan2(dir.dot(strand.out), -dir.y));
                 }
@@ -242,7 +250,7 @@ export class Springs {
     }
 
     /** `feet` is where she stands and `velocity` how she travels. `gust` blows everything outward for a moment. */
-    update(feet: Vector3, velocity: Vector3, gust: number, clock: number, dt: number): void {
+    update(feet: Vector3, velocity: Vector3, gust: number, clock: number, dt: number, weather?: Weather): void {
         if (dt <= 0) { return; }
         const h = Math.min(dt, 0.05), steps = Math.max(1, Math.ceil(h / 0.0085)), s = h / steps;
         this.ends.forEach((e: number[], l: Limb): void => {
@@ -289,6 +297,7 @@ export class Springs {
                 // A light wind that never quite repeats, and the air she runs through.
                 const p = clock * 1.15 + goal.x * 3.1 + goal.z * 2.3 - goal.y * 1.7;
                 breeze.set(Math.sin(p) * 0.46 + Math.sin(p * 2.3 + 1.0) * 0.20 + 0.16, Math.sin(p * 1.4) * 0.08, Math.cos(p * 0.8) * 0.28);
+                if (weather !== undefined) { breeze.multiplyScalar(weather.ambient ?? 1); if (weather.wind !== undefined) breeze.add(weather.wind); }
                 breeze.x -= velocity.x; breeze.y -= velocity.y * 0.3; breeze.z -= velocity.z;
                 if (gust > 0.01) { const l = Math.max(0.05, Math.hypot(goal.x, goal.z)); breeze.x += goal.x / l * gust * 5.0; breeze.z += goal.z / l * gust * 5.0; breeze.y += gust * 1.6; }
                 for (let c = 0; c < steps; c++) {
@@ -324,7 +333,33 @@ export class Springs {
             }
         }
         for (const [k, inner] of this.edges) { this.part(k, inner); }
+        for (const k of this.strands) { if (k.swing.radialSlack !== undefined) this.keepOutside(k,k.swing.radialSlack); }
         this.ready = true;
+    }
+
+    /** A one-sided spherical projection on the existing bone-length
+     * constraint. It preserves tangential movement and the original scale;
+     * only a span trying to push through its supporting body is corrected. */
+    private keepOutside(k: Strand, slack:number):void {
+        k.parent.getWorldQuaternion(placed);
+        arc.copy(placed).multiply(k.upright);
+        out.copy(k.out).applyQuaternion(arc);
+        const hub=k.parent.localToWorld(new Vector3().copy(k.hub));
+        for(let i=0;i<k.at.length;i++){
+            const b=k.bones[i],r=k.length[i];
+            b.getWorldPosition(from);k.bones[i+1].getWorldPosition(to);
+            here.copy(to).sub(from).normalize();
+            const have=here.dot(out),want=Math.min(.94,Math.max(-.94,(k.radial[i]-slack-from.clone().sub(hub).dot(out))/r));
+            if(have>=want)continue;
+            dir.copy(here).addScaledVector(out,-have);
+            if(dir.lengthSq()<1e-10)dir.copy(DOWN);
+            dir.setLength(Math.sqrt(1-want*want)).addScaledVector(out,want).normalize();
+            b.getWorldQuaternion(held);
+            q.setFromUnitVectors(here,dir).multiply(held);
+            b.parent!.getWorldQuaternion(above);
+            b.quaternion.copy(above.invert()).multiply(q);
+            b.updateMatrixWorld(true);
+        }
     }
 
     /** Keep a swinging joint in the half-space outside the cloth. Project on the circle of

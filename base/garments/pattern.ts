@@ -1,9 +1,9 @@
 /** Small reusable pattern assembly layer. Surfaces are real geometry, not projected cards. */
 import * as T from 'three';
-import { shell, grid, tube, curve } from '../form';
-import type { Stamp } from '../sculpt';
-import type { Rig } from '../rig';
-import { Load } from '../kit';
+import { shell, grid, tube, curve } from '../../models/form';
+import type { Stamp } from '../../models/sculpt';
+import type { Rig } from '../../models/rig';
+import { Load } from '../../models/kit';
 export const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 export const TAU=2*Math.PI;
 export const mix=(a:number,b:number,t:number)=>a+(b-a)*t;

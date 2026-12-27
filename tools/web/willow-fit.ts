@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {willow as W} from '../../models/willow/profile';
+import {willow as W} from '../../scratch/willow/profile';
 type Sample={name:string,g:T.SkinnedMesh,body:T.SkinnedMesh,clothIndex:number,bodyIndex:number};
 // Match rendered vertices to their nearest underlying reference surface in
 // bind space. The checks below then use the actually deformed, skinned points.

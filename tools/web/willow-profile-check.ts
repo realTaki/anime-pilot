@@ -1,7 +1,7 @@
 import * as T from 'three';
 import assert from 'node:assert/strict';
-import {makeWillow} from '../../models/willow/model';
-import {willow as W} from '../../models/willow/profile';
+import {makeWillow} from '../../scratch/willow/model';
+import {willow as W} from '../../scratch/willow/profile';
 /** A deliberately conspicuous *test fixture*, not another character result.
  * One compiler/rig, independent changes for skirt cut, hem and cloth colour.
  */
