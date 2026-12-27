@@ -50,9 +50,9 @@ export const PILOT_PROJECTION: AnimeFaceProfile = {
     mouth: { yMm: 1434.5, halfWidthMm: 10.9, curve: 0.0085, halfStrokeMm: 0.55 },
 };
 
-const f = (x: number) => { if (!Number.isFinite(x)) throw Error("Non-finite face calibration"); return x.toFixed(6); };
+const f = (x: number) => { if (!Number.isFinite(x)) throw new Error("Non-finite face calibration"); return x.toFixed(6); };
 const band = (m: TurnWindow | readonly [number, number, number, number], x: string) => {
-    if (!(m[0]<m[1] && m[1]<=m[2] && m[2]<m[3])) throw Error("Invalid projection window");
+    if (!(m[0]<m[1] && m[1]<=m[2] && m[2]<m[3])) throw new Error("Invalid projection window");
     return `(smoothstep(${f(m[0])},${f(m[1])},${x})*(1.0-smoothstep(${f(m[2])},${f(m[3])},${x})))`;
 };
 
@@ -62,7 +62,7 @@ export function eyeProjectionGLSL(p: AnimeFaceProfile): string {
     if (!(e.retireFrom >= 0 && e.retireFrom < e.retireBy && e.retireBy <= 1 &&
           e.heightLoss >= 0 && e.heightLoss < 1 && e.retireWidthLoss >= 0 && e.retireWidthLoss < 1 &&
           e.widthGain > -1 && p.nearEyeWidthGain > -1 && e.silhouetteMargin >= 0 && e.silhouetteMargin + e.exitMargin < 1))
-        throw Error("Invalid eye projection ranges");
+        throw new Error("Invalid eye projection ranges");
     return `
 float eyeOblique(float side) { return ${band(p.eyeWindow,"abs(side)")}; }
 vec2 eyeDrawing(vec2 drawing, vec2 centre, float side, float farEye, float enabled) {
@@ -90,7 +90,7 @@ float eyeCoverage(float facing,float side,float farEye,float enabled) {
  */
 export function lowerContourGLSL(p: AnimeFaceProfile): string {
     const j=p.lowerFace;
-    if (!(j.halfWidthMm > 0 && j.frontDepth[1] > j.frontDepth[0])) throw Error("Invalid lower-face profile");
+    if (!(j.halfWidthMm > 0 && j.frontDepth[1] > j.frontDepth[0])) throw new Error("Invalid lower-face profile");
     return `
 vec3 jawContour(vec3 at,vec2 spot) {
     if (uFaceProjection<0.5 || abs(spot.x)>${f(j.halfWidthMm)} || spot.y<${f(j.heights[0])} || spot.y>${f(j.heights[3])}) return vec3(0.0);

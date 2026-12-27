@@ -1,5 +1,5 @@
 import { eyeProjectionGLSL, PILOT_PROJECTION } from "./face-projection";
-import { MathUtils, Object3D, Quaternion, Vector2, Vector3 } from "three";
+import { MathUtils, Object3D, Quaternion, Vector2, Vector3, Vector4 } from "three";
 import { tempo } from "./tempo";
 
 /**
@@ -71,6 +71,8 @@ uniform vec2 uCurve[${COUNT}];
 /** Way to the viewer across her face, right and up, and how far her lids are closed. */
 uniform vec2 uSlant;
 uniform float uFaceProjection;
+uniform vec4 uNearDrawing;
+uniform vec4 uFarDrawing;
 uniform float uClosed;
 /** How far she is seen from the side: 0 up to 18 degrees, then slowly up to 1 in profile, or -1 from her right. */
 uniform float uSide;
@@ -193,6 +195,9 @@ vec3 drawFeatures(vec3 skin, vec2 at, out float drawn) {
     // retreats into the far face as the surface turns through the tangent.
     float farEye=step(side*uSlant.x,0.0);
     vec2 p=eyeDrawing(half_,vec2(${EYE_X.toFixed(1)},${EYE_Y.toFixed(1)}),uSide,farEye,uFaceProjection);
+    // One local transform moves iris, lashes, highlights and blink curves together.
+    vec4 drawingFit=mix(uNearDrawing,uFarDrawing,farEye);
+    if (uFaceProjection > 0.5) p=(p-drawingFit.xy)/drawingFit.zw;
     vec3 facetNormal=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
     float facing=abs(dot(facetNormal,normalize(cameraPosition-vWorld)));
     float eyePresence=eyeCoverage(facing,uSide,farEye,uFaceProjection);
@@ -276,6 +281,10 @@ export const FACE_TURN = {value:1};
 
 /** The parts of her face that move. */
 export class Face {
+    /** Optional residual drawing offsets (mm) and scales after the main projection. */
+    readonly nearDrawing = { value: new Vector4(0, 0, 1, 1) };
+    readonly farDrawing = { value: new Vector4(0, 0, 1, 1) };
+    yawDegrees = 0;
     readonly uniforms: Features = { uCurve: { value: [] }, uSlant: { value: new Vector2() }, uClosed: { value: 0 }, uSide: SIDE, uAhead: AHEAD, uMiddle: MIDDLE, uBehind: { value: 0 } };
     private readonly head: Object3D;
     /** Turn from the head's own axes to her face's: right, up, out. */
@@ -357,6 +366,7 @@ export class Face {
         this.head.getWorldQuaternion(this.turn).multiply(this.rest).invert();
         this.way.applyQuaternion(this.turn);
         const angle = Math.abs(Math.atan2(this.way.x, this.way.z)) * 180 / Math.PI;
+        this.yawDegrees = angle;
         TURNED.value = MathUtils.smoothstep(angle, 36, 76);
         // Slowly, all the way round: any quicker and her eye stands still while her nose moves on, as if her face were squashed.
         uniforms.uSide.value = Math.sign(this.way.x) * MathUtils.smoothstep(angle, 18, 90) * (1 - MathUtils.smoothstep(angle, 116, 168));
@@ -370,7 +380,7 @@ export class Face {
         uniforms.uSlant.value.set(Math.max(-1.2, Math.min(1.2, this.way.x / out)), Math.max(-1, Math.min(1, this.way.y / out)));
         this.clock += dt;
         if (tempo.every > 0 && this.clock >= tempo.every) { this.clock -= tempo.every; this.nextBlink = FIRST_BLINK; this.twice = false; }
-        const aside = Math.abs(uniforms.uSide.value), moved = this.shown !== this.mood || Math.abs(this.aside - aside) > 0.01;
+        const aside = Math.abs(uniforms.uSide.value), moved = this.shown !== this.mood || this.aside !== aside;
         if (moved) { this.shown = this.mood; this.aside = aside; }
         if (this.asleep) { this.since = SHUTS; this.twice = true; }
         if (this.since >= 0) {

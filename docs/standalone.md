@@ -32,4 +32,69 @@ An editable annotation for the supplied pilot reference is `tools/web/pilot-cali
 
     python tools/web/overlay.py --calibration tools/web/pilot-calibration.json --before dist/renders/ink-classic-30.png --after dist/renders/ink-refined-30.png --yaw 30 --output dist/pilot-trace-30.png
 
-The overlay tool needs Pillow and NumPy. Its reference tracing is hand annotated; its red render border uses a palette-specific skin mask. The comparison is a diagnostic, not measured proof of exact drawing pose. The 45° comparison is intentionally labelled angle-uncertain. Reuse the tool with your own image, crop, preset-landmark JSON and skin detector for a new character. Adjust one profile family at a time, inspect the clean picture and trace, and recheck 0°, ±30°, ±45°, ±52°, ±56°, ±60°, ±75°, ±90° and intermediate rotation. The original neutral GLB remains valid because the illustrated view correction is a runtime effect.
+The overlay tool needs Pillow and NumPy. Its reference tracing is hand annotated; its red render border uses a palette-specific skin mask. The comparison is a diagnostic, not measured proof of exact drawing pose. The 45° comparison is intentionally labelled angle-uncertain. Reuse the tool with your own image, crop, preset-landmark JSON and skin detector for a new character. Adjust one profile family at a time, inspect the clean picture and trace, and recheck 0°, ±30°, ±45°, ±52°, ±56°, ±60°, ±75°, ±90° and intermediate rotation. View-dependent corrections live only in the viewer. Both GLB export paths retain the neutral rest shape.
+
+## Calibrating intermediate views in the browser
+
+The two optional controls below are independent. Neither runs by default.
+Both use yaw measured in the head frame. The orbit target and the head joint
+can differ, so nominal camera angles may differ slightly from head angles.
+Use a neutral key before profile when endpoint images must remain unchanged.
+
+* `pilotStudy.setTurnGuide(keys, frontalEyeWidthMm)` adds near and far eye
+  controls after the character's existing projection. Each key has `degrees`
+  between 0 and 90 in increasing order and optional `near` and `far` drawings.
+  Use `width`, `height` as positive ratios and `x`, `y` as fractions of one
+  frontal eye width. Positive X moves toward that eye's temple. Omitted fields
+  equal identity at that key. The shape-preserving cubic in
+  `src/player/turn-guide.ts` interpolates each field independently. It moves
+  the lash, iris and blinking lid as a unit. The original visibility test
+  still decides when the far eye disappears.
+* `pilotStudy.setContourGuide(spec)` compiles paired, mirrored vertex offsets
+  from a handful of elliptical regions in the face drawing. In
+  `web/face-shape.ts`, each pin has `at: [x,y]`, `radius: [rx,ry]`,
+  `across` and `lift`, all in millimetres. Positive x and across point toward
+  the visible ear. The UVs must be the original drawing coordinates, the
+  mesh in metres with +Z forward, and the head aligned with the mesh at rest.
+  `frontDepth` gives the two Z values where front weighting begins and
+  reaches one. `window` gives the start, full, hold and end angles. Both
+  fill and outline use the same geometry. The cache assumes fixed rest
+  positions. Recreate it after editing the neutral head. Offsets add where
+  pins overlap. Check for folds, especially at the jaw and nose.
+
+A synthetic smoke test for the supplied viewer, independent of the art presets:
+
+```js
+pilotStudy.setTurnGuide([
+  { degrees: 35, near: { width: 1.1 }, far: { x: -0.08 } },
+  { degrees: 80 }
+], 30);
+pilotStudy.setContourGuide({
+  window: [10, 40, 50, 80], frontDepth: [0, 25],
+  pins: [{ at: [0, 1410], radius: [32, 32], across: 6, lift: 2 }]
+});
+```
+
+Orbit in **Anime correction** mode. Compare both directions at a fixed
+angle. Restore with `pilotStudy.setTurnGuide([], 30)` and
+`pilotStudy.setContourGuide(null)`. The controls leave **Original** and
+**Bare sculpt** alone. The browser test covers reset, both turning directions,
+endpoints and returning to the same pose from different directions.
+
+## Interoperable neutral GLB
+
+`npm run export:portable` writes `dist/anime-pilot-portable.glb` separately.
+The unmodified `npm run export:glb` path preserves packed shader data in
+vertex colours, including values outside the standard colour range. It can
+trigger validation errors in strict glTF readers. The portable export stores
+the original data in the custom `_DRAWING` attribute, emits opaque colours
+with a pilot-specific hair tint, merges repeated joint influences and
+normalizes them. Only direct skinned children of this bake's unanimated
+identity group are lifted to scene roots. The exporter consumes a fresh bake.
+Other characters must supply their own tints for packed attributes.
+
+Both versions omit runtime ink, procedural eyes and secondary motion. Inspect
+the HTML for appearance. For interchange, check the portable file with the
+[Khronos validator](https://github.com/KhronosGroup/glTF-Validator) and
+reload the animations in the target application. Unused TEXCOORD_0 notices
+are expected for the untextured fallback materials.

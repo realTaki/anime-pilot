@@ -1,4 +1,6 @@
+import { makeContourGuide, type ContourGuide } from "./face-shape";
 import * as T from "three";
+import { makeTurnGuide, type TurnKey } from "../src/player/turn-guide";
 import { readyTextures } from "./compat";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import bake from "../models/pilot";
@@ -30,9 +32,11 @@ async function start() {
     scene.add(root);
     root.updateMatrixWorld(true);
     const painted = paintPilot(root);
+    let guide: ReturnType<typeof makeTurnGuide> | null = null;
     const mesh = root.getObjectByName("Face") as T.SkinnedMesh,
         outline = root.getObjectByName("Face outline") as T.Mesh;
     const surface = mesh.geometry;
+    let contour: ReturnType<typeof makeContourGuide> | null = null;
     const inkSkin = mesh.material;
     // Recompute actual geometric normals, without the authored anime lighting normals.
     const form = surface.clone();
@@ -171,6 +175,15 @@ async function start() {
         }
         root.updateMatrixWorld(true);
         painted.face.update(camera, motion.value ? dt : 0);
+        if (style === "ink") {
+            const yaw = Math.sign(painted.face.uniforms.uSlant.value.x) * painted.face.yawDegrees;
+            mesh.geometry = outline.geometry = contour && variant === "refined" ? contour.geometryAt(yaw) : surface;
+        }
+        if (guide) {
+            const { near, far } = guide(painted.face.yawDegrees);
+            painted.face.nearDrawing.value.set(near.x, near.y, near.width, near.height);
+            painted.face.farDrawing.value.set(far.x, far.y, far.width, far.height);
+        }
         updateToon(camera);
         renderer.render(scene, camera);
         dirty = false;
@@ -222,6 +235,19 @@ async function start() {
     // Deterministic test/inspection entry: rest pose and fixed lens for both versions.
     Object.assign(window, {
         pilotStudy: {
+            setContourGuide(spec: ContourGuide | null) {
+                const next = spec ? makeContourGuide(surface, spec) : null;
+                contour?.dispose();
+                contour = next;
+                if (style === "ink") mesh.geometry = outline.geometry = surface;
+                dirty = true;
+            },
+            setTurnGuide(keys: TurnKey[], eyeWidthMm: number) {
+                guide = keys.length ? makeTurnGuide(keys, eyeWidthMm) : null;
+                painted.face.nearDrawing.value.set(0, 0, 1, 1);
+                painted.face.farDrawing.value.set(0, 0, 1, 1);
+                dirty = true;
+            },
             capture(yaw: number, v: Variant, mode: Style, full = false, withInk = true) {
                 if (motion.value) throw Error("Select the rest pose before a comparison");
                 apply(v, mode);

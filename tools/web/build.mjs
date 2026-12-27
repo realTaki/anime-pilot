@@ -29,8 +29,8 @@ const opts = {
     logLevel: "warning",
 };
 const cli = process.argv[2];
-if (cli === "--export" || cli === "--test") {
-    const entry = cli === "--export" ? "export" : "check",
+if (cli === "--export" || cli === "--portable" || cli === "--test") {
+    const entry = cli === "--test" ? "check" : "export",
         js = join(out, entry + ".mjs");
     await build({
         ...opts,
@@ -40,7 +40,7 @@ if (cli === "--export" || cli === "--test") {
         target: "node20",
         format: "esm",
     });
-    const task = spawnSync(process.execPath, [js], { stdio: "inherit", cwd: repo });
+    const task = spawnSync(process.execPath, [js, cli], { stdio: "inherit", cwd: repo });
     process.exitCode = task.status ?? 1;
 } else {
     const result = await build({

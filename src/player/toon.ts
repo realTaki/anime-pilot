@@ -26,7 +26,7 @@ type Light = {
     uKey: typeof light.uKey; uKeyTint: typeof light.uKeyTint; uAir: typeof light.uAir; uDusk: typeof light.uDusk;
 };
 export type Paint = Light & { uMap: { value: Texture }; uSide: typeof SIDE; uAhead: typeof AHEAD };
-export type FacePaint = Light & Features & { uFaceProjection: { value: number }; uAcross: typeof ACROSS };
+export type FacePaint = Light & Features & { uNearDrawing: Face["nearDrawing"]; uFarDrawing: Face["farDrawing"]; uFaceProjection: { value: number }; uAcross: typeof ACROSS };
 
 function lit(): Light { return { ...lightUniforms(), uAura: { value: new Color(0, 0, 0) }, uKey: light.uKey, uKeyTint: light.uKeyTint, uAir: light.uAir, uDusk: light.uDusk }; }
 
@@ -99,7 +99,7 @@ float tuck(vec3 at, vec2 spot) {
 /** Paint for her face, whose features the shader draws. */
 export function toonFace(face: Face): ShaderMaterial<FacePaint> {
     return new ShaderMaterial({
-        uniforms: { ...lit(), uFaceProjection: FACE_TURN, uAcross: ACROSS, uCurve: face.uniforms.uCurve, uSlant: face.uniforms.uSlant, uClosed: face.uniforms.uClosed, uSide: face.uniforms.uSide, uAhead: face.uniforms.uAhead, uMiddle: face.uniforms.uMiddle, uBehind: face.uniforms.uBehind }, lights: true, ...colorFlags,
+        uniforms: { ...lit(), uNearDrawing: face.nearDrawing, uFarDrawing: face.farDrawing, uFaceProjection: FACE_TURN, uAcross: ACROSS, uCurve: face.uniforms.uCurve, uSlant: face.uniforms.uSlant, uClosed: face.uniforms.uClosed, uSide: face.uniforms.uSide, uAhead: face.uniforms.uAhead, uMiddle: face.uniforms.uMiddle, uBehind: face.uniforms.uBehind }, lights: true, ...colorFlags,
         vertexShader: vertex(CHEEK, "at.xyz -= uAhead * cheek(at.xyz, uv); at.xyz += jawContour(at.xyz,uv); at.xyz = mix(at.xyz, uMiddle, tuck(at.xyz, uv));"),
         fragmentShader: fragment(FACE + `
 float gDrawn;

@@ -57,9 +57,46 @@ def main():
             assert (OUT / f"ink-classic-{yaw}.png").read_bytes() != (OUT / f"ink-refined-{yaw}.png").read_bytes()
         for yaw in (0, 45, -45, 90, -90):
             assert (OUT / f"sculpt-classic-{yaw}.png").read_bytes() == (OUT / f"sculpt-refined-{yaw}.png").read_bytes()
+        for yaw in (35, -35):
+            capture(page, f"control-refined-{yaw}", yaw, "refined", "ink")
+        # Use a synthetic guide. Stop applying it before the camera reaches
+        # profile because the orbit target need not coincide with the head joint.
+        page.evaluate("""pilotStudy.setTurnGuide([
+            { degrees: 35, near: { width: 1.1 }, far: { x: -0.08 } },
+            { degrees: 80 }
+        ], 30)""")
+        for yaw in (0, -90, 90, -35, 35, -45, 45):
+            capture(page, f"guided-{yaw}", yaw, "refined", "ink")
+            ref = "control-refined" if abs(yaw) == 35 else "ink-refined"
+            same = (OUT / f"guided-{yaw}.png").read_bytes() == (OUT / f"{ref}-{yaw}.png").read_bytes()
+            assert same == (abs(yaw) in (0, 90)), yaw
+        for version, style in (("classic", "ink"), ("refined", "sculpt")):
+            capture(page, f"guided-{style}-{version}", 45, version, style)
+            assert (OUT / f"guided-{style}-{version}.png").read_bytes() == (OUT / f"{style}-{version}-45.png").read_bytes()
+        for approach in (44.9, 45.1):
+            capture(page, f"approach-{approach}", approach, "refined", "ink")
+            capture(page, f"return-{approach}", 45, "refined", "ink")
+            assert (OUT / f"guided-45.png").read_bytes() == (OUT / f"return-{approach}.png").read_bytes()
+        page.evaluate("pilotStudy.setTurnGuide([], 30)")
+        capture(page, "restored", 45, "refined", "ink")
+        assert (OUT / "restored.png").read_bytes() == (OUT / "ink-refined-45.png").read_bytes()
+        page.evaluate("""pilotStudy.setContourGuide({
+            window:[10, 40, 50, 80], frontDepth:[0, 25],
+            pins:[{at:[0, 1410], radius:[32, 32], across:6, lift:2}]
+        })""")
+        for yaw in (0, 45, -45, 90, -90):
+            capture(page, f"shape-{yaw}", yaw, "refined", "ink")
+            same = (OUT / f"shape-{yaw}.png").read_bytes() == (OUT / f"ink-refined-{yaw}.png").read_bytes()
+            assert same == (abs(yaw) != 45), yaw
+        for version, style in (("classic", "ink"), ("refined", "sculpt")):
+            capture(page, f"shape-{style}-{version}", 45, version, style)
+            assert (OUT / f"shape-{style}-{version}.png").read_bytes() == (OUT / f"{style}-{version}-45.png").read_bytes()
+        page.evaluate("pilotStudy.setContourGuide(null)")
+        capture(page, "shape-restored", 45, "refined", "ink")
+        assert (OUT / "shape-restored.png").read_bytes() == (OUT / "ink-refined-45.png").read_bytes()
         assert not issues, issues
         assert not external, external
-        print("89 real WebGL views; no external HTTP requests or browser errors.")
+        print("113 real WebGL views; no external HTTP requests or browser errors.")
         browser.close()
 
 

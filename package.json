@@ -7,6 +7,7 @@
   "scripts": {
     "build": "node tools/web/build.mjs",
     "export:glb": "node tools/web/build.mjs --export",
+    "export:portable": "node tools/web/build.mjs --portable",
     "test": "node tools/web/build.mjs --test"
   },
   "dependencies": {
