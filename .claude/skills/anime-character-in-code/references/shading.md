@@ -105,3 +105,24 @@ Bake once, in the pose the model is built in: from each vertex send about 30 sho
 - Bloom: keep paint below its threshold, and let only the lights in the eyes and real lamps go above.
 - Anti-aliasing matters more here than elsewhere, as everything is edges.
 - Order for a mesh without surprises: paint, prints, light and shade, contact shade, rim, shine, room light, limit to below bloom.
+
+## Layered linework: separate, do not merely thicken
+
+The outline above is one pass. A hand-drawn image needs different *families* of marks, each with an owner and its own depth/visibility rule:
+
+| Layer | Method | Typical use |
+|---|---|---|
+| Silhouette | Inverted hull, a dedicated silhouette buffer, or surface contour | Character edge, larger hair clumps, garment outer edge |
+| Internal structural lines | UV paint, curves attached to skin/bones, or distance-field marks | Eyelashes, eyelids, mouth, hair divisions, cloth folds and seams |
+| Occlusion/crease marks | Depth/normal discontinuities, object/material IDs, filtered by masks | Sleeve overlaps, boot lips, architectural seams |
+| Finishing | Restrained hatching, edge pigment and paper grain | Art direction, primarily environment or selected shadow regions |
+
+Use material/region-specific line widths and colours. A face's lashes or upper eyelid may be bold, while the nose may require only a short reflected shade; keep the outer hair darker than the fine internal strand marks. Taper line endpoints instead of turning every feature into a closed black ring. The screen-space width works at different zooms, but set a size cap and fade fine lines with coverage.
+
+**Overlapping outlines:** assign one owner to each boundary. At a collar touching skin, let the nearer covering surface own the visible boundary and mask the buried hull; do not draw both hulls on top of a separate seam curve. Use depth-tested curves/decals or object-ID masks so hair and fabric hide their own internal strokes. Exclude the same silhouette/ink pixels in a secondary edge pass, or merge coverage (e.g. `max(outer, inner, crease)` for similar ink) rather than summing black alpha. Correct thickness, depth bias, culling, and shell winding together; a mirrored negative scale or double-sided export can turn an inverted hull into a solid dark silhouette. Recompute or transport shared outline normals across seams; update line geometry after skinning and facial corrections. Preserve the line's surface attachment through deformation.
+
+**Diagnose in passes:** freeze one pose and compare flat paint, shaded surface without ink, outer hull only, interior marks only, and combined. If a new garment leaves an obsolete stroke floating above it, delete or relocate that stroke from its owning mesh; more postprocessing will not fix it. If a black strip appears only in an oblique view, inspect hull depth and the corresponding face-shader correction at the same camera before touching colour.
+
+A screen-space depth/normal pass can add fine lines to buildings or props. Start with masked Sobel/finite differences in view depth and normal, reject background and duplicate hull edges, and apply a small distance-dependent threshold. For a more organic drawn finish, test low-amplitude, time-quantized line noise (8–12 updates/s) and sparse hatching/texture only after clean still contours are correct. These are optional effects, not replacements for real geometry; check that lines do not flicker or swim at continuous playback.
+
+A useful preview has a 0–100% finishing slider (0 = unchanged underlying render, 100 = full treatment), and fixed camera A/B. Apply a common transform to every frame; test playback, paused full resolution and exact same-frame comparison. Do not conflate a strong illustration filter with an improved head mesh.

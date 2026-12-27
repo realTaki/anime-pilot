@@ -14,7 +14,7 @@ If the user has only one picture, ask for these. If they use an image generator,
 
 > Head and shoulders turnaround of the same character: front, three-quarter, side, back. Eyes level on one line. Same style and background.
 
-Generated views never agree fully. Take the front as the truth for widths and heights, scale the others to the same height, and take only depth from the side. Expect the coat, hair length and small parts to differ, and choose one.
+Generated views never agree fully. Use the front to constrain widths/heights and the side for the centreline depth; scale and align the three-quarter view using the same landmarks, then use it to constrain intermediate cheek/orbit/jaw depth. Do not treat a generated normal-map image as ground-truth geometry. Expect the coat, hair length and small parts to differ, and choose one.
 
 Save the pictures in the project (`reference/`) and note for each: millimetres per pixel, the middle line, the line of the soles, the chin.
 
@@ -73,4 +73,10 @@ In the overlay, dark lines that only the drawing has are cyan, those that only t
 - **Sweeps for taste**: shade colour, outline width, eye size, stiffness of hair. Five values, one sheet, let the user choose.
 - **Colours**: compare flat patches from the drawing with the same spots in the render. Tone mapping and bloom shift them, so switch both off in the studio, and tune once more in the game.
 - **Motion**: render the 8 key poses of a cycle from the side and the front on one sheet, and a slow full circle as a short video. Many faults appear only between two good stills.
-- **Stop** when the lines agree within 2-3 pixels at the size it will be seen, and a fresh pair of eyes finds nothing.
+- **Stop** when silhouette and meaningful inner-line residuals are acceptable at the intended size, including oblique views and extreme poses, and a fresh pair of eyes agrees. The overlay score is a diagnostic, not a standalone aesthetic gate.
+
+## Compare the same thing, not two different cameras
+
+For each head revision keep a baseline render, and capture the same focal length, target, scale, light, pose and time at 0°, 30°, 45°, 60°, 90° and the opposite side. Add close-ups with hair/ink/paint off and geometry normals on; a front/profile pass with a strong shader does not establish oblique geometry. Save the coordinate calibration and inspect the overlay of corresponding landmarks and contours in first round; use dense turntable shots for continuity. Pair each revision before/after on the same sheet, with labels and identical framing.
+
+For a browser port, measure the actual application separately from a mesh export: verify initial rendering (not only `window.ready`), action controls, camera, shader mode, and the real exported GLB in another consumer. Record the renderer/backend, asset version and any features not transported. For a 3D animation, inspect the actual mesh at extreme poses *before* the final camera hides it.

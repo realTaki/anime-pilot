@@ -20,10 +20,10 @@ The usual mistakes: eyes too small, too high or too close together, a jaw too wi
 
 ## Shape
 
-- Describe the skull by cuts at 7-10 heights: half width, depth in front, depth behind, and how square the cut is.
-- **Almost flat across the eyes, turning away sharply at the temples.** On a round face the far eye shrinks to a sliver as soon as the head turns.
-- Nose: a small wedge, only there for the profile. Mouth: hardly any shape. Trace the profile line (forehead, bridge, nose, lips, chin) from the side drawing.
-- Point the **normals** of the face toward those of a smooth egg. Then light does not find every hollow.
+- Start with cross-sections at 7–10 heights: half width, front/back depth and cross-section shape. Increase sample density where curvature changes (not indiscriminately). Add intermediate depth landmarks across each face section at the inner/outer orbit, cheekbone, lower cheek, nose/philtrum, jaw angle and chin.
+- **Keep the eye plane broad, then turn smoothly through the orbital rim, cheek and temple.** A round face shrinks the far eye early; an excessively flat face also reads as an egg at intermediate angles. Use the three-quarter drawing to constrain the transition, not merely a front width and side depth.
+- Nose: a small wedge, only there for the profile. Keep a shallow but continuous mouth region, with room for expressions, not separate front/side surfaces. Trace the profile line (forehead, bridge, nose, lips, chin) from the side drawing.
+- Use authored **shading normals** to keep light from dirtying the face, but retain geometric normals for silhouette, outline, collision and neutral QA. Blend custom normals locally; a full egg normal field can conceal bad cheek/jaw transitions and erase useful shape.
 - Give the face its own flat coordinates in **millimetres seen from the front** (as uv). Everything below is drawn in them, straight from the drawing.
 
 ## Light on the face
@@ -100,7 +100,7 @@ If the shader works in linear light, turn `skin` to sRGB first and the result ba
 
 ## The profile
 
-A face that is right from the front is wrong from the side, and artists draw two different faces. So the shader reshapes it as the view goes round. With `aside` from 0 (up to 18° off the front) to 1 (profile):
+Anime drawings often contain view-specific proportions. First make one physically coherent head work from front, 30°, 45°, 60° and profile; use residual shader corrections to recover the intended drawing rather than replace geometry. With `aside` from 0 (up to 18° off the front) to 1 (profile):
 
 - **Press the near cheek back** to where the side drawing has it, or the eye hides behind it. A few millimetres to 2 cm, in the vertex shader.
 - **Narrow the iris** to about 60 % of its width and raise the outer corner of the upper lid.
@@ -109,3 +109,13 @@ A face that is right from the front is wrong from the side, and artists draw two
 - Move the outline mesh by the same amounts, or a black patch covers the face.
 
 Spread each change over the whole quarter turn. If it happens within a few degrees, the face visibly squashes in an orbit. Check a sheet with a picture every 5°.
+
+## Repair the oblique face without breaking its identity
+
+1. Lock the reference front widths/heights, centreline nose/lips/chin profile, head scale and camera. Align at the crown, chin and eye line; if drawings disagree, note that uncertainty.
+2. Inspect the neutral surface with *geometric* normals and hair/paint/ink off. Overlay reference contours at the front, profile and three-quarter views. A front/side-only check cannot tell where the depth lies between those axes.
+3. Refine the intermediate depth field: shallow eyelid and socket, cheekbone above a quieter lower cheek, jaw-to-chin transition, temple. Use smooth bounded corrections that fade to zero at pinned landmarks and preserve the skin/bone contract. Do not add a hard crease or enlarge the head. Finer tessellation samples the existing surface; it does not repair the shape.
+4. Re-evaluate the UV-drawn eye and mouth on the refined surface. Check both eyes at ±30°, ±45°, ±60°, ±90°, plus a full turn and blinking/smile. A correction that makes the far eye vanish prematurely, gives a hollow eye, or creates a duplicate mouth is not a win.
+5. Add *small*, continuous view-dependent corrections only for the remaining artistic mismatch. Carry the identical deformation and skinning into the outline/depth pass; blend a signed yaw/pitch parameter (not abrupt texture swaps). One continuous mouth can use shape keys or surface curves and angle-dependent line weights. Never hide an incorrect geometric profile with a second independent mouth pasted onto its side.
+
+When testing, pair original and refined at fixed yaw, framing, pose, light and material; also show both bare sculpts under identical neutral lighting. A screenshot of a single flattering angle cannot establish the result.
