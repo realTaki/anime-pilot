@@ -11,7 +11,14 @@ An anime character built entirely from code in [Clay Engine](https://clayengine.
 
 ![Her face from the front, three-quarter and side](docs/face.jpg)
 
-## Bake and run
+## Without Clay: browser viewer and face study
+
+Run `npm ci && npm run build` (Node 20+), then open **dist/anime-pilot.html**.
+The offline Three.js viewer starts at 45° and switches instantly between the original and
+refined mesh under the same camera. Choose **Bare sculpt** to inspect the underlying shape.
+[Controls, geometry/export tests, and compatibility limits](docs/standalone.md).
+
+## Native Clay: bake and run
 
 Made with Clay 0.5.8. From this folder:
 

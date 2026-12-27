@@ -1,5 +1,5 @@
 {
   "extends": "./.clay/types/tsconfig.json",
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": [".clay"]
+  "exclude": [".clay", "dist", "node_modules", "web", "tools/web"]
 }

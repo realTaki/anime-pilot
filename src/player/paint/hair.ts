@@ -48,7 +48,7 @@ const BROW_WEDGES = [[0.339, 1590, 0.406, 1571, 0.0060], [-0.595, 1605, -0.645, 
 const STREAKS = [[-0.42, 1360, -0.40, 1338, 0.10], [-0.16, 1372, -0.14, 1336, 0.12], [0.06, 1366, 0.10, 1328, 0.14], [0.28, 1374, 0.30, 1342, 0.10], [0.50, 1358, 0.52, 1334, 0.08]];
 
 const list = (row: number[]): string => row.map((v) => v.toFixed(4)).join(", ");
-const patches = (rows: number[][]): string => rows.map((r) => `pale = max(pale, patch(p, w, ${list(r)}));`).join("\n        ");
+const patches = (rows: number[][]): string => rows.map((r) => `pale = max(pale, hairPatch(p, w, ${list(r)}));`).join("\n        ");
 const wedges = (rows: number[][], to = "dark"): string => rows.map((r) => `${to} = max(${to}, wedge(p, w, ${list(r)}));`).join("\n        ");
 
 export const PAINT = `
@@ -56,7 +56,7 @@ export const PAINT = `
 float within(float v, float a, float b, float w) { return clamp((min(v + 0.5 * w, b) - max(v - 0.5 * w, a)) / w, 0.0, 1.0); }
 // Tips of fine hairs, no two alike.
 float comb(float x) { float k = x * 14.0 + 0.4 * sin(x * 37.0), i = floor(k), f = fract(k), h = fract(sin(i * 91.7) * 437.5); return h * h * max(0.0, 1.0 - abs(f - 0.5) * 3.4); }
-float patch(vec2 p, vec2 w, float x0, float x1, float a, float b, float c, float d, float e, float f) {
+float hairPatch(vec2 p, vec2 w, float x0, float x1, float a, float b, float c, float d, float e, float f) {
     if (p.x < x0 - w.x || p.x > x1 + w.x) { return 0.0; }
     float t = clamp((p.x - x0) / (x1 - x0), 0.0, 1.0) * 2.0 - 1.0, k = pow(abs(t), 1.8);
     float top = mix(b, t < 0.0 ? a : c, k) + 5.0 * comb(p.x), low = mix(e, t < 0.0 ? d : f, k) - 5.0 * comb(p.x + 0.31);

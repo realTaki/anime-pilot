@@ -17,11 +17,13 @@ export const light = {
 export const LAMPS = `
 vec3 lamplight(vec3 at, vec3 n) {
     vec3 sum = vec3(0.0);
+    #if NUM_POINT_LIGHTS > 0
     for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
         vec3 l = pointLights[i].position - at; float d = max(0.25, length(l)), far = max(0.01, pointLights[i].distance);
         float cut = clamp(1.0 - pow(d / far, 4.0), 0.0, 1.0);
         sum += pointLights[i].color * pow(d, -pointLights[i].decay) * cut * cut * (0.4 + 0.6 * max(0.0, dot(n, l / d)));
     }
+    #endif
     sum *= 0.13;
     return sum / (1.0 + 0.9 * max(sum.r, max(sum.g, sum.b)));
 }

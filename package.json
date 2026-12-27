@@ -1,0 +1,17 @@
+{
+  "name": "anime-pilot-web",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "build": "node tools/web/build.mjs",
+    "export:glb": "node tools/web/build.mjs --export",
+    "test": "node tools/web/build.mjs --test"
+  },
+  "dependencies": {
+    "three": "0.179.1",
+    "three-bvh-csg": "0.0.19"
+  },
+  "devDependencies": {"esbuild": "0.28.2"}
+}

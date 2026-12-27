@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#e6e6eb"><title>Pilot / Face study</title>
+<style>
+:root{font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;color:#252940;background:#d5d7df}*{box-sizing:border-box}body{margin:0}main{position:fixed;inset:0}canvas{display:block;touch-action:none}header,footer,details{position:fixed;z-index:1}header{pointer-events:none;top:22px;left:24px}header b{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:.13em;color:#53597a}h1{font-size:clamp(24px,3vw,40px);letter-spacing:-.06em;margin:2px 0}#status{font-size:12px;color:#535970}footer{bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(720px,96vw);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;background:#fafafbec;padding:10px;border:1px solid #bec0cf;border-radius:14px}button,select{font-weight:600;font-family:inherit;font-size:13px;padding:8px;border-radius:7px;border:1px solid #bec0cf;background:#fff;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#30374f;color:white}button:hover,select:hover{border-color:#676b8c}details{top:20px;right:18px;font-size:11px;text-align:right}details pre{background:white;padding:12px;text-align:left;white-space:pre-wrap;width:min(85vw,580px);max-height:70vh;overflow:auto}#loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px}button:focus-visible,select:focus-visible{outline:3px solid #5299d7}@media(max-width:600px){header{top:12px;left:14px}button,select{padding:6px;font-size:12px}footer{gap:4px}}
+</style></head><body>
+<main id="view" aria-label="Interactive orbit view of the pilot"></main>
+<header><b>MODEL STUDY / TAKI-TEST</b><h1>Anime Pilot</h1><span id="status" role="status">Generating mesh…</span></header>
+<p id="loading">Baking the character from source…</p>
+<footer aria-label="Model controls"><button id="classic" aria-pressed="false">Original</button><button id="refined" aria-pressed="true">Refined</button>
+<select id="style" aria-label="Render style"><option value="ink">Anime ink</option><option value="sculpt">Bare sculpt</option></select>
+<select id="yaw" aria-label="Camera angle"><option>0°</option><option>30°</option><option selected>45°</option><option>60°</option><option>90°</option><option>180°</option></select>
+<button id="frame">Full body</button><select id="motion" aria-label="Animation"><option value="">Rest pose</option></select></footer>
+<details><summary>Credits</summary><!-- licenses --></details>
+<!-- bundle --></body></html>
