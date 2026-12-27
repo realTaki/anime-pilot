@@ -25,7 +25,7 @@ type Light = {
     uKey: typeof light.uKey; uKeyTint: typeof light.uKeyTint; uAir: typeof light.uAir; uDusk: typeof light.uDusk;
 };
 export type Paint = Light & { uMap: { value: Texture }; uSide: typeof SIDE; uAhead: typeof AHEAD };
-export type FacePaint = Light & Features & { uFacets: { value: number } };
+export type FacePaint = Light & Features & { uEyeTurn: { value: number } };
 
 function lit(): Light { return { ...lightUniforms(), uAura: { value: new Color(0, 0, 0) }, uKey: light.uKey, uKeyTint: light.uKeyTint, uAir: light.uAir, uDusk: light.uDusk }; }
 
@@ -95,11 +95,9 @@ float tuck(vec3 at, vec2 spot) {
 /** Paint for her face, whose features the shader draws. */
 export function toonFace(face: Face): ShaderMaterial<FacePaint> {
     return new ShaderMaterial({
-        uniforms: { ...lit(), uFacets: { value: 1 }, uCurve: face.uniforms.uCurve, uSlant: face.uniforms.uSlant, uClosed: face.uniforms.uClosed, uSide: face.uniforms.uSide, uAhead: face.uniforms.uAhead, uMiddle: face.uniforms.uMiddle, uBehind: face.uniforms.uBehind }, lights: true, ...colorFlags,
+        uniforms: { ...lit(), uEyeTurn: { value: 1 }, uCurve: face.uniforms.uCurve, uSlant: face.uniforms.uSlant, uClosed: face.uniforms.uClosed, uSide: face.uniforms.uSide, uAhead: face.uniforms.uAhead, uMiddle: face.uniforms.uMiddle, uBehind: face.uniforms.uBehind }, lights: true, ...colorFlags,
         vertexShader: vertex(CHEEK, "at.xyz -= uAhead * cheek(at.xyz, uv); at.xyz = mix(at.xyz, uMiddle, tuck(at.xyz, uv));"),
         fragmentShader: fragment(FACE + `
-uniform float uFacets;
-uniform vec3 uAhead;
 float gDrawn;
 vec3 decorate(vec3 base, float kind, out float drawn) { vec3 c = drawFace(base, vArt, drawn); gDrawn = drawn; return c; }
 vec3 finish(vec3 c, vec3 base, float kind, float lit, vec3 n, vec3 v) {
@@ -107,12 +105,6 @@ vec3 finish(vec3 c, vec3 base, float kind, float lit, vec3 n, vec3 v) {
     float under = (0.80 - 4.0 * vPaint.a) / 0.03;
     // Flat colour: neither being lit a little less nor the rim of light may draw a faint edge across her cheek.
     c = c * (1.0 + (1.0 - lit) * vec3(0.14, 0.31, 0.34)) - base * (0.02 + 0.06 * lit) * smoothstep(0.60, 0.80, 1.0 - max(0.0, dot(n, v)));
-    // A single broad, warm cheek halftone. The material follows the sculpted
-    // surface, not a camera-locked painted oval; ink features stay untouched.
-    float plane = 1.0 - smoothstep(0.32, 0.83, dot(n, normalize(uAhead)));
-    float cheek = smoothstep(1417.0, 1440.0, vArt.y) * (1.0 - smoothstep(1492.0, 1510.0, vArt.y))
-                * smoothstep(9.0, 27.0, abs(vArt.x)) * (1.0 - smoothstep(65.0, 76.0, abs(vArt.x)));
-    c *= mix(vec3(1.0), vec3(0.97, 0.88, 0.86), uFacets * cheek * plane * (1.0 - gDrawn));
     return c * mix(vec3(1.0), vec3(0.80, 0.65, 0.65), (1.0 - gDrawn) * clamp((under - 0.5) / max(fwidth(under), 1.0e-4) + 0.5, 0.0, 1.0));
 }`),
     });

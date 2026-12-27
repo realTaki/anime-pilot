@@ -15,7 +15,7 @@ An anime character built entirely from code in [Clay Engine](https://clayengine.
 
 Run `npm ci && npm run build` (Node 20+), then open **dist/anime-pilot.html**.
 The offline Three.js viewer starts at 45° and switches instantly between the original and
-refined mesh under the same camera. Choose **Bare sculpt** to inspect the underlying shape.
+corrected eye projection under the same camera. Choose **Bare sculpt** to inspect the unchanged head mesh.
 [Controls, geometry/export tests, and compatibility limits](docs/standalone.md).
 
 ## Native Clay: bake and run

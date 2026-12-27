@@ -1,4 +1,3 @@
-import { sculptFacialPlanes } from "./facial-planes";
 import { Color, Vector3 } from "three";
 import { task } from "clay";
 import { SKIN, tone } from "../src/player/toon";
@@ -78,7 +77,7 @@ const egg: Field = (x, y, z) => melt(bare(x, y, z), ear(Math.abs(x), y, z), 0.00
 /** Her head where it stands in the bound pose, before the head bone enlarges it. Hair is laid over this. */
 export const skull: Field = (x, y, z) => egg(x, y - LIFT, z);
 
-export async function buildHead(rig: Rig, face: Sculpt, refined = true): Promise<void> {
+export async function buildHead(rig: Rig, face: Sculpt): Promise<void> {
     const j = (name: string): number => { const k = rig.id.get(name); if (k === undefined) { throw new Error("no joint " + name); } return k; }, n = new Vector3();
     const HEART = new Vector3(0, 1.480, -0.060);
     // Her ears are meshed finer, so that their rims come out smooth, and only stuck into the head. Their points carry u = 1.
@@ -88,7 +87,6 @@ export async function buildHead(rig: Rig, face: Sculpt, refined = true): Promise
         for (let i = 0; i < one.uv.length; i += 2) { one.uv[i] = 1; }
         ears.push(one);
     }
-    if (refined) sculptFacialPlanes(plain);
     const mask = join([plain, ...ears]);
     for (let i = 1; i < mask.position.length; i += 3) { mask.position[i] += LIFT; }
     attach(face, mask, PALE, on(j("Head")), (p) => {
@@ -109,11 +107,10 @@ export async function buildHead(rig: Rig, face: Sculpt, refined = true): Promise
             p.u = 300 + (outside ? across : -45 - across);
             p.v = y * 1000;
         }
-        // Soften the normal map in the ink render, but retain the planes where the face turns away.
+        // Light sweeps over a face as over an egg, not over every hollow.
         n.set(p.x, y, p.z).sub(HEART).normalize();
         // Not the hollow under the chin.
-        const form = refined && !eared ? 0.65 * smoothstep(1.41, 1.43, y) * smoothstep(1.54, 1.51, y) : 0;
-        const k = (0.90 - form) * front * smoothstep(-0.92, -0.55, p.ny);
+        const k = 0.90 * front * smoothstep(-0.92, -0.55, p.ny);
         n.set(mix(p.nx, n.x, k), mix(p.ny, n.y, k), mix(p.nz, n.z, k)).normalize();
         p.nx = n.x; p.ny = n.y; p.nz = n.z;
     });

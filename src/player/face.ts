@@ -69,6 +69,7 @@ export const FACE = `
 uniform vec2 uCurve[${COUNT}];
 /** Way to the viewer across her face, right and up, and how far her lids are closed. */
 uniform vec2 uSlant;
+uniform float uEyeTurn;
 uniform float uClosed;
 /** How far she is seen from the side: 0 up to 18 degrees, then slowly up to 1 in profile, or -1 from her right. */
 uniform float uSide;
@@ -179,7 +180,19 @@ vec3 drawFeatures(vec3 skin, vec2 at, out float drawn) {
     c = mix(c, ${vec(0x1f1817)}, browed);
     drawn = max(mouth, browed);
 
-    vec2 p = vec2(half_.x - ${EYE_X.toFixed(1)}, at.y - ${EYE_Y.toFixed(1)});
+    // A front-drawn eye on the turning mesh suffers additional foreshortening:
+    // its far outer half disappears around the contour. Anime turnarounds keep
+    // a larger fraction of that eye readable at three-quarter view. Compensate
+    // in drawing coordinates, not by pushing the socket or whole cheek.
+    // Fade to the original measurement at the front and at true profile.
+    float gazeTurn = abs(uSide);
+    float oblique = smoothstep(0.035, 0.25, gazeTurn) * (1.0 - smoothstep(0.40, 0.76, gazeTurn)) * uEyeTurn;
+    float farEye = step(side * uSlant.x, 0.0);
+    float eyeWidth = 1.0 + oblique * mix(0.055, 0.39, farEye);
+    float eyeCentre = ${EYE_X.toFixed(1)} - 6.0 * oblique * farEye;
+    vec2 p = vec2((half_.x - eyeCentre) / eyeWidth,
+                  (at.y - ${EYE_Y.toFixed(1)} + 0.75 * oblique * farEye) /
+                  (1.0 - 0.024 * oblique * farEye));
     if (abs(p.x) > 34.0 || p.y < -16.0 || p.y > 22.0) { return pow(c, vec3(2.2)) / mix(LIFT, LESS, drawn); }
     // The eye farther from the viewer hides its inner lashes behind the bridge of the nose, and its outer ones reach round the side of her face.
     // On the nearer eye they end sooner until the cheek is pressed back, or her temple would draw them out into a spike.

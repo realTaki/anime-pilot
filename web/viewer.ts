@@ -1,7 +1,7 @@
 import * as T from "three";
 import { readyTextures } from "./compat";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { buildPilot } from "../models/pilot";
+import bake from "../models/pilot";
 import { paintPilot } from "../src/player/look";
 import { Knees } from "../src/player/knees";
 import { Springs } from "../src/player/springs";
@@ -26,20 +26,17 @@ async function start() {
     orbit.enableDamping = false;
     orbit.minDistance = 0.23;
     orbit.maxDistance = 8;
-    let classic!: T.BufferGeometry;
-    const { root, animations } = await buildPilot((g) => {
-        classic = g;
-    });
+    const { root, animations } = await bake();
     scene.add(root);
     root.updateMatrixWorld(true);
     const painted = paintPilot(root);
     const mesh = root.getObjectByName("Face") as T.SkinnedMesh,
         outline = root.getObjectByName("Face outline") as T.Mesh;
-    const surfaces = { classic, refined: mesh.geometry };
+    const surface = mesh.geometry;
     const inkSkin = mesh.material;
     // Recompute actual geometric normals, without the authored anime lighting normals.
-    const forms = { classic: classic.clone(), refined: mesh.geometry.clone() };
-    for (const g of Object.values(forms)) g.computeVertexNormals();
+    const form = surface.clone();
+    form.computeVertexNormals();
     const porcelain = new T.MeshStandardMaterial({ color: 0xe4d9d1, roughness: 0.84 });
     const keySculpt = new T.DirectionalLight(0xfff3dd, 2.1);
     keySculpt.position.set(-3, 4, 3);
@@ -145,10 +142,10 @@ async function start() {
         for (const o of root.children) if (o instanceof T.Mesh) o.visible = ink || o === mesh;
         keySculpt.visible = !ink;
         key.intensity = ink ? 2.2 : 0.35;
-        (inkSkin as T.ShaderMaterial).uniforms.uFacets.value = v === "refined" ? 1 : 0;
-        mesh.geometry = ink ? surfaces[v] : forms[v];
+        (inkSkin as T.ShaderMaterial).uniforms.uEyeTurn.value = v === "refined" ? 1 : 0;
+        mesh.geometry = ink ? surface : form;
         mesh.material = ink ? inkSkin : porcelain;
-        outline.geometry = surfaces[v];
+        outline.geometry = surface;
         el<HTMLSelectElement>("style").value = mode;
         for (const name of ["classic", "refined"]) el(name).setAttribute("aria-pressed", String(name === v));
     }

@@ -35,7 +35,7 @@ def main():
         page.wait_for_function("!!window.pilotStudy", timeout=180_000)
         print(page.evaluate("window.pilotStudy.stats"), flush=True)
         for style in ("ink", "sculpt"):
-            for yaw in (0, 30, 45, 60, 90):
+            for yaw in (0, -30, -45, -60, -90, 30, 45, 60, 90):
                 for version in ("classic", "refined"):
                     capture(page, f"{style}-{version}-{yaw}", yaw, version, style)
         page.get_by_role("button", name="Full body").click()
@@ -43,9 +43,17 @@ def main():
         page.wait_for_timeout(1000)
         page.select_option("#motion", index=0)
         capture(page, "full-body", 30, "refined", "ink", True)
+        # Endpoints and the unpainted surface must remain identical. Testing
+        # screenshots uses only the rendered scene (the toolbar is excluded).
+        for yaw in (0, 90, -90):
+            assert (OUT / f"ink-classic-{yaw}.png").read_bytes() == (OUT / f"ink-refined-{yaw}.png").read_bytes()
+        for yaw in (30, 45, 60, -30, -45, -60):
+            assert (OUT / f"ink-classic-{yaw}.png").read_bytes() != (OUT / f"ink-refined-{yaw}.png").read_bytes()
+        for yaw in (0, 45, -45, 90, -90):
+            assert (OUT / f"sculpt-classic-{yaw}.png").read_bytes() == (OUT / f"sculpt-refined-{yaw}.png").read_bytes()
         assert not issues, issues
         assert not external, external
-        print("21 real WebGL views; no external HTTP requests or browser errors.")
+        print("37 real WebGL views; no external HTTP requests or browser errors.")
         browser.close()
 
 
