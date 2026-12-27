@@ -112,17 +112,28 @@ function hairGeometry(g){
  const cDark=new T.Color(C.hairDark), cBase=new T.Color(C.hair),cGlow=new T.Color(C.hairLight);
  const smooth=(a,b,q)=>{let v=sat((q-a)/(b-a));return v*v*(3-2*v)};
  function edges(a){const d=Math.acos(cos(a)),back=smooth(1.83,2.09,d);
-  const points=.067*cos(11*a+.5)+.063*cos(19*a+.8)+.027*cos(33*a);
-  return mix(.606-.141*smooth(.64,1.44,d)+.04*sin(2.1*d)-.041*cos(6*d)-.217*Math.exp(-(((d-.80)/.245)**2)),-.18-.08*(-cos(a))+.38*points,back);}
+  const points=.067*cos(11*a+.5)+.063*cos(19*a+.8)+.027*cos(33*a),weep=.104*Math.exp(-(((d-1.026)/.135)**2))+(sin(a)<0?.168*Math.exp(-(((d-.56)/.215)**2)):0);
+  return mix(.606-.141*smooth(.64,1.44,d)+.04*sin(2.1*d)-.041*cos(6*d)-.217*Math.exp(-(((d-.80)/.245)**2))-weep,-.18-.08*(-cos(a))+.38*points,back);}
  function coat(a,y,offset=0){
   const top=.53+.536, z=cos(a), x=sin(a), t=sat((.52-y)/1.38);
   const cap=y>.53?Math.sqrt(Math.max(.00001,1-((y-.53)/.536)**2)):1;
   const groove=.006*sin(13*a+2.1*t)+.0028*cos(25*a-1.8*t);
   const curl=.055*t*t+.083*Math.pow(t,4)*Math.pow(abs(x),2);
-  const xx=x*((.447+groove+offset)*cap+curl);let zz=z*((.467+groove+offset)*cap+.033*t)+.007-.095*t;
+  let xx=x*((.447+groove+offset)*cap+curl);let zz=z*((.467+groove+offset)*cap+.033*t)+.007-.095*t;
   // The stylized skull is not spherical in the temples. Enclose its actual
   // surface where the tapered underlayer meets independent forelocks.
-  if(z>0&&y>.46&&y<.996){const radius=table(rings,y)[0];if(abs(xx)<radius)zz=Math.max(zz,skinZ(xx,y)+.012*z);}
+  if(z>0&&y>.39&&y<.996){const radius=table(rings,y)[0];if(abs(xx)<radius)zz=Math.max(zz,skinZ(xx,y)+.012*z);}
+  // A local physical scalp offset follows the lateral superelliptic
+  // forehead. A different ellipsoid had cut back through the cheek at
+  // this anatomical seam. Match the sampled head coordinate and surface
+  // tangent instead of compensating for a camera angle.
+  const d=Math.acos(cos(a));
+  const blend=smooth(sin(a)<0?.37:.53,sin(a)<0?.56:.68,d)*(1-smooth(1.16,1.43,d))*smooth(.36,.40,y)*(1-smooth(.72,.86,y));
+  if(blend>.00001){
+   const [hx,hy,hz]=headPoint(a/TAU,y),deriv=(skinZ(hx+.001,y)-skinZ(hx-.001,y))/.002;
+   const n=new T.Vector2(-deriv,1).normalize(),gap=.027+groove*.5+offset;
+   xx=mix(xx,hx+n.x*gap,blend);zz=mix(zz,hz+n.y*gap,blend);
+  }
   return [xx,y,zz];
  }
  function addMantle(inside){
@@ -137,6 +148,14 @@ function hairGeometry(g){
   g.add(m);
  }
  addMantle(false);
+ // One continuous inner fabric-like hair layer extends down the inside of
+ // the posterior mantle. It preserves rose behind the cheeks without
+ // requiring a row of large triangular end pieces. The shaped hem overlaps
+ // the separate lower, turned clumps and is hidden by the outer locks.
+ g.add(surface('inside rose curtain',100,60,(u,v)=>{
+  const a=mix(1.74,TAU-1.74,u),end=-.56-.09*sin(5*a)-.063*sin(9*a+.4);
+  return coat(a,mix(end,.56,v),-.053);
+ },M.rose));
  for(let k=0;k<22;k++){
   const a0=(k+.25)*TAU/22,low=Math.max(edges(a0)+.015,-.69+.08*cos(3*a0)),high=.86+.072*sin(4*a0);
   if(high<=low+.16)continue;
@@ -164,6 +183,17 @@ function uniform(g){
  const rows=[[-1.57,.62,.206],[-1.22,.65,.235],[-.94,.676,.245],[-.76,.68,.256],[-.60,.69,.245],[-.46,.624,.230],[-.33,.55,.202],[-.225,.53,.193],[-.125,.355,.160],[-.052,.172,.136]];
  const torso=(u,v)=>{const a=TAU*u,z=cos(a),h=mix(-1.57,-.052,v),[rx,rz]=table(rows,h);
  const dip=.35*Math.max(0,z)**5*pow(v,4);return [rx*sin(a),h-dip,rz*z-.024]};
+ // Intersect the existing stationary bodice by x/y. Garments use the
+ // *same* underlying torso surface, rather than a free-floating bow.
+ function shirtZ(x,y){
+  let alo=0,ahi=Math.PI/2,pt;
+  for(let j=0;j<13;j++){
+   const a=(alo+ahi)/2;let l=0,h=1;
+   for(let k=0;k<13;k++){const v=(l+h)/2,p=torso(a/TAU,v);if(p[1]<y)l=v;else h=v;}
+   pt=torso(a/TAU,(l+h)/2);if(pt[0]<abs(x))alo=a;else ahi=a;
+  }
+  return pt[2];
+ }
  g.add(surface('fitted sailor bodice',88,45,torso,M.uniform));
  for(const sx of [-1,1]){const cuts=[[-1.57,1.02,.180,.176],[-1.22,.86,.178,.177],[-1.0,.75,.170,.175],[-.79,.65,.156,.173],[-.6,.616,.145,.166],[-.438,.529,.144,.159],[-.309,.443,.137,.15],[-.248,.428,.123,.15],[-.185,.407,.025,.039]];
   g.add(surface('set-in sleeve '+sx,56,45,(u,v)=>{const y=mix(-1.57,-.185,v),[mid,rx,rz]=table(cuts,y),th=TAU*u;const fold=.018*Math.sin(4*th+y*12)*Math.sin(Math.PI*v)**2;return [sx*(mid+(rx+fold)*sin(th)),y,(rz+fold)*cos(th)-.033]},M.uniform));
@@ -177,21 +207,24 @@ function uniform(g){
  const inner=[[0,-.070,-.168],[.138,-.016,-.023],[.157,-.058,.102],[.185,-.185,.193],[.094,-.430,.262],[.0,-.645,.295]];
  const mk=cs=>new T.CatmullRomCurve3(cs.map(([x,y,z])=>new T.Vector3(x*sx,y,z)));
  const o=mk(outer),inn=mk(inner);
- const cloth=(u,v,offset)=>{const A=inn.getPoint(u),B=o.getPoint(u),P=A.lerp(B,v);P.y+=.013*sin(PI*v)+offset;P.z+=.009*sin(PI*v)+offset*Math.max(0,sin(PI*u));return P.toArray()};
+ const cloth=(u,v,offset)=>{const A=inn.getPoint(u),B=o.getPoint(u),P=A.lerp(B,v);P.y+=.013*sin(PI*v)+offset;P.z+=.009*sin(PI*v)+offset*Math.max(0,sin(PI*u));
+  const follow=sat((u-.46)/.37)*sat((-P.y-.26)/.15);
+  P.z=mix(P.z,shirtZ(P.x,P.y)+.026+.017*sin(PI*v)+offset,follow);return P.toArray()};
  g.add(surface('sailor shoulder underlay',68,15,(u,v)=>{
   const A=inn.getPoint(u),B=o.getPoint(u),P=A.lerp(B,v*1.04);
-  P.y+=.002-.058*Math.sin(Math.PI*v)-.014*v;P.z-=.027*Math.sin(Math.PI*v);return P.toArray();
+  P.y+=.002-.058*Math.sin(Math.PI*v)-.014*v;P.z-=.027*Math.sin(Math.PI*v);
+  P.z=mix(P.z,shirtZ(P.x,P.y)+.009,sat((u-.46)/.37)*sat((-P.y-.26)/.15));return P.toArray();
  },M.uniform));
  g.add(surface('folded sailor yoke',72,14,(u,v)=>cloth(u,v,.004),M.collar));
  for(const v0 of [.73,.875])g.add(surface('white collar stripe',72,4,(u,v)=>cloth(.125+.875*u,v0+.044*v,.007),M.stripe));
  g.add(surface('burgundy neckerchief fold',42,18,(u,v)=>{const x=sx*(.008+.396*u),centre=-.697+.224*u,width=.042+.176*Math.sin(Math.PI*u)**.85;
-  const y=centre+(v-.5)*width,z=.298-.095*u*u+.028*Math.sin(v*Math.PI)+.010*Math.sin(3*v*Math.PI+u);return [x,y,z]},M.scarf));
-  g.add(surface('neckerchief sewn lower rim',42,3,(u,v)=>{const x=sx*(.008+.396*u),vv=.045+.045*v*Math.sin(Math.PI*u);const y=-.697+.224*u+(vv-.5)*(.042+.176*Math.sin(Math.PI*u)**.85);return [x,y,.300-.095*u*u+.028*sin(vv*Math.PI)+.010*sin(3*vv*Math.PI+u)]},flat(0x823b54)));
+  const y=centre+(v-.5)*width,z=shirtZ(x,y)+.035+.012*Math.sin(v*Math.PI)+.006*Math.sin(3*v*Math.PI+u);return [x,y,z]},M.scarf));
+  g.add(surface('neckerchief sewn lower rim',42,3,(u,v)=>{const x=sx*(.008+.396*u),vv=.045+.045*v*Math.sin(Math.PI*u);const y=-.697+.224*u+(vv-.5)*(.042+.176*Math.sin(Math.PI*u)**.85);return [x,y,shirtZ(x,y)+.037+.012*sin(vv*Math.PI)+.006*sin(3*vv*Math.PI+u)]},flat(0x823b54)));
  }
  g.add(surface('inner bib',44,20,(u,v)=>{const x=mix(-.22,.22,u),top=-.285-.09*(x/.22)**2;const y=mix(-.70,top,v);return [x,y,.219+.04*(1-v)-.037*(x/.22)**2]},M.collar));
  for (let k=0;k<2;k++)g.add(surface('inner bib stripe',40,3,(u,v)=>{const x=mix(-.206,.206,u),y=-.32-.09*(x/.22)**2-.029*k+.011*v;return [x,y,.229-.038*(x/.22)**2]},M.stripe));
- g.add(ellipsoid('scarf knot',[0,-.694,.260],[.060,.050,.034],M.collar));
- g.add(surface('tied scarf falling panel',30,34,(u,v)=>{const y=mix(-1.42,-.714,v),w=.037+.153*sin(Math.PI*(1-v)*.80);const x=-.028*(1-v)+(2*u-1)*w;return [x,y,.306-.014*(1-v)+.021*sin(Math.PI*u)*sin(Math.PI*v)]},M.scarf));
+ g.add(ellipsoid('scarf knot',[0,-.694,shirtZ(0,-.694)+.031],[.060,.050,.021],M.collar));
+ g.add(surface('tied scarf falling panel',30,34,(u,v)=>{const y=mix(-1.42,-.714,v),w=.037+.153*sin(Math.PI*(1-v)*.80);const x=-.028*(1-v)+(2*u-1)*w;return [x,y,shirtZ(x,y)+.023+.014*sin(Math.PI*u)*sin(Math.PI*v)]},M.scarf));
 }
 export function makeBust({hair=true,clothes=true}={}){
  const root=new T.Group();root.name='Manju | neutral 3D';const face=surface('head',150,100,headPoint,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));const data=[];

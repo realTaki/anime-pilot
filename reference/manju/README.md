@@ -12,6 +12,7 @@ From the repository root, use Node 20 or later:
 ```sh
 npm ci
 node tools/manju/check.mjs
+node tools/manju/check-joins.mjs
 node tools/manju/build.mjs
 ```
 

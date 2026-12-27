@@ -138,3 +138,34 @@ near-profile checks.
 Limitations: collar depth and cloth folds remain simplified; long side
 clumps are still broader and stiffer than the source. The aim is a
 reusable, fixed-geometry modeling path rather than a production-ready asset.
+
+## R7: join, scarf drape, and continuous rose layer
+
+An actual R6 render at 40° had a thin line of skin between the lateral
+forelock and the underlying hair. Ray intersection located the affected
+forehead region at about 39–50° around the skull, at heights 0.46–0.65 H.
+There was also one small frontal gap below the temporal lock. R7 fits the
+physical underlayer against the cranial surface tangent, reshapes its
+anatomical hem asymmetrically under the original swept bangs, and extends
+the inner forelock edge. The eight original targeted rays now all
+intersect the actual mantle first (previously five hit visible skin). No
+ray point enters model creation, and the exact same model is rendered
+from every angle. A narrow skin slit is no longer visible in those views.
+The tradeoff is a smaller front-left forehead opening.
+
+Scarf and lower collar surfaces now use the coordinate map of the real
+bodice before adding a small allowance for folded fabric. Across sampled
+actual mesh stations, the two upper scarf folds remain 0.0305–0.0503 H
+above the bodice and the falling panel 0.0231–0.0368 H (measured by actual
+ray intersection). The former visibly floating front projection is reduced.
+The test checks both maximum permitted separation and penetration.
+
+Six generic broad lower rose clumps were replaced with independently
+curved narrow, turned and tapered guides. The upper rose area is restored
+as a small continuous *inside* curtain, so the rear lock grouping no longer
+depends on six large triangular end facets. The new geometry has the same
+201 visible mesh objects as R6; it is not an escalating pile of overlay
+planes. The complete shape remains an approximation: the source's
+unmatched expression, long clump taper, diffuse highlight gradients, and
+lower-body drape are not recovered. The source's pose asymmetry remains
+documented rather than inferred away.
