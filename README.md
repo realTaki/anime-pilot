@@ -1,5 +1,7 @@
 # Anime Pilot
 
+Branch study: [fixed-geometry anime head from two turnarounds, no Clay required](reference/manju/README.md).
+
 An anime character built entirely from code in [Clay Engine](https://clayengine.com). No Blender, no mesh generator, and no model file in this repo: she bakes herself from TypeScript in under a minute.
 
 ![The pilot from four sides](docs/pilot.jpg)
